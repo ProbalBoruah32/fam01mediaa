@@ -45,3 +45,5 @@ If any deep learning weight is not downloaded, FAMONEMEDIA Reverse AI never cras
 3. **On-Screen Text**: PP-OCRv4 / RapidOCR runs locally via ONNX Runtime CPU.
 4. **Speech Transcription**: Faster-Whisper runs locally via CTranslate2 `int8` CPU quantization.
 5. **Motion & Transitions**: OpenCV Farneback optical flow and color quantization run natively on CPU.
+
+The optional Qwen integration dependencies (`torch`, `transformers`, and `accelerate`) are installed from `requirements.txt` on Windows only. They are excluded on Linux deployments so the heuristic visual-analysis fallback remains lightweight and does not pull in a large CUDA-enabled PyTorch stack. Qwen inference is currently intended for local Windows CPU use.

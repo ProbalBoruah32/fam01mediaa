@@ -36,5 +36,5 @@ opentimelineio>=0.16.0
 # Optional Multimodal VLM (Qwen2.5-VL-3B local CPU pipeline)
 # Note: When Qwen weights are not downloaded, built-in CV heuristic visual engine runs automatically
 torch>=2.2.0; sys_platform == 'win32'
-transformers>=4.45.0
-accelerate>=0.28.0
+transformers>=4.45.0; sys_platform == 'win32'
+accelerate>=0.28.0; sys_platform == 'win32'

@@ -4,6 +4,7 @@
   "description": "FAMONE MEDIAA showcase and FAMONEMEDIA video editor workspace",
   "license": "MIT",
   "private": true,
+  "packageManager": "pnpm@10.30.3",
   "scripts": {
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "typecheck:libs": "tsc --build",
