@@ -79,7 +79,7 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
 
   if (!component) {
     return (
-      <div className="w-80 md:w-88 bg-editor-card border-l border-editor-border p-6 flex flex-col items-center justify-center text-center text-editor-muted select-none">
+      <div className="w-full lg:w-80 bg-editor-card border-l border-editor-border p-6 flex flex-col items-center justify-center text-center text-editor-muted select-none flex-1">
         <Sliders className="w-10 h-10 text-slate-600 mb-2" />
         <div className="text-sm font-semibold text-slate-400">Component Inspector</div>
         <div className="text-xs text-slate-500 max-w-xs mt-1">
@@ -127,7 +127,7 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
   };
 
   return (
-    <div className="w-80 md:w-88 bg-editor-card border-l border-editor-border flex flex-col justify-between overflow-y-auto select-none z-10">
+    <div className="w-full lg:w-80 bg-editor-card border-l border-editor-border flex flex-col justify-between overflow-y-auto select-none z-10 flex-1">
       <div className="p-4 space-y-4">
         {/* Header & Status */}
         <div className="border-b border-editor-border pb-3 space-y-1">
@@ -216,8 +216,9 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] text-slate-300">Replacement Words</label>
+              <label htmlFor="inspector-replacement-text" className="text-[11px] text-slate-300">Replacement Words</label>
               <textarea
+                id="inspector-replacement-text"
                 value={replacementText}
                 onChange={(e) => setReplacementText(e.target.value)}
                 placeholder="Enter customized text..."
@@ -227,9 +228,10 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-slate-300">Font Color</span>
+              <label htmlFor="inspector-font-color" className="text-[11px] text-slate-300">Font Color</label>
               <div className="flex items-center space-x-2">
                 <input
+                  id="inspector-font-color"
                   type="color"
                   value={fontColor}
                   onChange={(e) => setFontColor(e.target.value)}
@@ -250,8 +252,9 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] text-slate-300">Canvas Fit Strategy</label>
+              <label htmlFor="inspector-fit-mode" className="text-[11px] text-slate-300">Canvas Fit Strategy</label>
               <select
+                id="inspector-fit-mode"
                 value={fitMode}
                 onChange={(e) => setFitMode(e.target.value as FitMode)}
                 className="w-full bg-editor-panel border border-editor-border text-xs text-white rounded-md p-2 focus:ring-1 focus:ring-cyan-500"
@@ -266,10 +269,11 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
             {/* Trim In Slider */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px] text-slate-300">
-                <span>Trim In Time</span>
+                <label htmlFor="inspector-trim-in">Trim In Time</label>
                 <span className="font-mono text-cyan-400">{trimIn.toFixed(2)}s</span>
               </div>
               <input
+                id="inspector-trim-in"
                 type="range"
                 min={0}
                 max={Math.max(10, component.duration * 2)}
@@ -283,10 +287,11 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
             {/* Playback Speed */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px] text-slate-300">
-                <span>Playback Speed Factor</span>
+                <label htmlFor="inspector-playback-speed">Playback Speed Factor</label>
                 <span className="font-mono text-cyan-400">{playbackSpeed.toFixed(2)}x</span>
               </div>
               <input
+                id="inspector-playback-speed"
                 type="range"
                 min={0.25}
                 max={2.0}
@@ -303,13 +308,14 @@ export const ComponentInspector: React.FC<ComponentInspectorProps> = ({
         {(component.category === "audio_component" || component.category === "video_clip") && (
           <div className="space-y-2 bg-editor-panel/40 border border-editor-border rounded-lg p-3">
             <div className="flex items-center justify-between text-[11px] text-slate-300">
-              <span className="flex items-center space-x-1">
+              <label htmlFor="inspector-audio-volume" className="flex items-center space-x-1">
                 <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Audio Volume</span>
-              </span>
+              </label>
               <span className="font-mono text-emerald-400">{(volume * 100).toFixed(0)}%</span>
             </div>
             <input
+              id="inspector-audio-volume"
               type="range"
               min={0}
               max={1.5}

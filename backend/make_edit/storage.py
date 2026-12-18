@@ -22,8 +22,10 @@ class MakeEditStorageManager:
     ):
         self.outputs_dir = base_outputs_dir
         self.assets_dir = base_assets_dir
+        self.thumbnails_dir = base_assets_dir / "thumbnails"
         self.outputs_dir.mkdir(parents=True, exist_ok=True)
         self.assets_dir.mkdir(parents=True, exist_ok=True)
+        self.thumbnails_dir.mkdir(parents=True, exist_ok=True)
         self.library_index_file = self.assets_dir / "asset_library.json"
         self._ensure_library_index()
 
@@ -33,7 +35,8 @@ class MakeEditStorageManager:
                 json.dump([], f)
 
     def get_project_dir(self, project_id: str) -> Path:
-        pdir = self.outputs_dir / project_id
+        from backend.app.security import safe_resolve_under
+        pdir = safe_resolve_under(self.outputs_dir, project_id)
         pdir.mkdir(parents=True, exist_ok=True)
         (pdir / "versions").mkdir(parents=True, exist_ok=True)
         (pdir / "renders").mkdir(parents=True, exist_ok=True)

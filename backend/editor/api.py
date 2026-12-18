@@ -33,6 +33,15 @@ from backend.editor.storage import editor_storage
 from backend.editor.mlt_exporter import build_shotcut_export_package
 from backend.editor.renderer import render_editor_timeline, PRESET_DIMENSIONS
 from backend.app.config import settings
+from backend.app.security import (
+    AUDIO_EXTENSIONS,
+    RASTER_IMAGE_EXTENSIONS,
+    VIDEO_EXTENSIONS,
+    safe_resolve_under,
+    sanitize_filename,
+    save_upload_with_limit,
+    verify_uploaded_media,
+)
 
 router = APIRouter(prefix="/api/editor", tags=["CapCut + Shotcut Combined Editor"])
 
@@ -304,35 +313,50 @@ def generate_auto_captions(project_id: str):
 # Media Upload & Serving
 # ==========================================
 
+def _classify_editor_extension(ext: str) -> tuple[str, int]:
+    if ext in VIDEO_EXTENSIONS:
+        return "video", settings.MAX_VIDEO_UPLOAD_BYTES
+    if ext in AUDIO_EXTENSIONS:
+        return "audio", settings.MAX_AUDIO_UPLOAD_BYTES
+    if ext in RASTER_IMAGE_EXTENSIONS:
+        return "image", settings.MAX_IMAGE_UPLOAD_BYTES
+    raise HTTPException(
+        status_code=400,
+        detail=f"Unsupported media format '{ext}'.",
+    )
+
+
 @router.post("/upload")
 async def upload_editor_media(
     file: UploadFile = File(...),
     project_id: Optional[str] = Form(None),
 ):
     """Uploads user media (video, audio, image) into the editor workspace."""
-    if not project_id:
-        project_id = "global"
-
-    pdir = editor_storage.get_project_dir(project_id)
+    safe_project_id = project_id or "global"
+    pdir = safe_resolve_under(editor_storage.base_dir, safe_project_id)
+    pdir.mkdir(parents=True, exist_ok=True)
     media_dir = pdir / "media"
     media_dir.mkdir(parents=True, exist_ok=True)
 
-    asset_id = f"asset_{uuid.uuid4().hex[:8]}"
-    safe_filename = f"{asset_id}_{file.filename.replace(' ', '_')}"
-    dest_path = media_dir / safe_filename
+    clean_name = sanitize_filename(file.filename, "media.mp4")
+    ext = Path(clean_name).suffix.lower()
+    expected_kind, max_bytes = _classify_editor_extension(ext)
 
-    with open(dest_path, "wb") as f:
-        content = await file.read()
-        f.write(content)
+    asset_id = f"asset_{uuid.uuid4().hex[:8]}"
+    safe_filename = f"{asset_id}_{clean_name}"
+    dest_path = safe_resolve_under(media_dir, safe_filename)
+
+    await save_upload_with_limit(file, dest_path, max_bytes)
+    verify_uploaded_media(dest_path, ext, expected_kind)
 
     meta = _inspect_media_file(dest_path)
 
     return {
         "id": asset_id,
-        "name": file.filename,
+        "name": clean_name,
         "filename": safe_filename,
         "file_path": str(dest_path.resolve()),
-        "media_url": f"/api/editor/media/{project_id}/{safe_filename}",
+        "media_url": f"/api/editor/media/{safe_project_id}/{safe_filename}",
         "media_type": meta["media_type"],
         "duration": meta["duration"],
         "width": meta["width"],
@@ -343,9 +367,9 @@ async def upload_editor_media(
 @router.get("/media/{project_id}/{filename}")
 def serve_editor_media(project_id: str, filename: str):
     """Serves media assets for the browser timeline player."""
-    pdir = editor_storage.get_project_dir(project_id)
-    target = pdir / "media" / filename
-    if not target.exists():
+    pdir = safe_resolve_under(editor_storage.base_dir, project_id)
+    target = safe_resolve_under(pdir / "media", filename)
+    if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="Media file not found")
     return FileResponse(target)
 
@@ -619,9 +643,9 @@ def get_render_job_status(job_id: str):
 @router.get("/renders/{project_id}/{filename}")
 def serve_rendered_video(project_id: str, filename: str):
     """Serves the rendered MP4 video file for preview or download."""
-    pdir = editor_storage.get_project_dir(project_id)
-    target = pdir / "renders" / filename
-    if not target.exists():
+    pdir = safe_resolve_under(editor_storage.base_dir, project_id)
+    target = safe_resolve_under(pdir / "renders", filename)
+    if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="Rendered file not found")
     return FileResponse(target, media_type="video/mp4")
 
@@ -687,7 +711,11 @@ def get_dashboard_summary():
                     "filename": a.filename,
                     "media_type": a.media_type,
                     "media_url": a.media_url,
-                    "thumbnail_url": a.thumbnail_url,
+                    "thumbnail_url": (
+                        f"/api/editor/assets/thumb/{a.id}_thumb.jpg"
+                        if a.media_type == "image" and (not a.thumbnail_url or a.thumbnail_url == a.media_url)
+                        else a.thumbnail_url
+                    ),
                     "duration_sec": a.duration_sec,
                     "width": a.width,
                     "height": a.height,
@@ -720,7 +748,11 @@ def list_assets(media_type: Optional[str] = None, search: Optional[str] = None):
                 "filename": a.filename,
                 "media_type": a.media_type,
                 "media_url": a.media_url,
-                "thumbnail_url": a.thumbnail_url,
+                "thumbnail_url": (
+                    f"/api/editor/assets/thumb/{a.id}_thumb.jpg"
+                    if a.media_type == "image" and (not a.thumbnail_url or a.thumbnail_url == a.media_url)
+                    else a.thumbnail_url
+                ),
                 "duration_sec": a.duration_sec,
                 "width": a.width,
                 "height": a.height,
@@ -738,14 +770,17 @@ def list_assets(media_type: Optional[str] = None, search: Optional[str] = None):
 async def upload_asset_to_library(file: UploadFile = File(...)):
     """Uploads media asset to central library and extracts metadata, thumbnail, and waveforms."""
     import tempfile
+    clean_name = sanitize_filename(file.filename, "asset")
+    ext = Path(clean_name).suffix.lower()
+    expected_kind, max_bytes = _classify_editor_extension(ext)
+
     temp_dir = Path(tempfile.mkdtemp(prefix="asset_up_"))
     try:
-        temp_file = temp_dir / file.filename
-        with open(temp_file, "wb") as f:
-            content = await file.read()
-            f.write(content)
+        temp_file = safe_resolve_under(temp_dir, clean_name)
+        await save_upload_with_limit(file, temp_file, max_bytes)
+        verify_uploaded_media(temp_file, ext, expected_kind)
 
-        db_asset = ingest_media_file(temp_file, file.filename)
+        db_asset = ingest_media_file(temp_file, clean_name)
         return {
             "id": db_asset.id,
             "name": db_asset.name,
@@ -784,16 +819,28 @@ def delete_asset_from_library(asset_id: str):
 @router.get("/assets/file/{filename}")
 def serve_asset_file(filename: str):
     """Serves media asset file for video player playback."""
-    target = ASSETS_DIR / filename
-    if not target.exists():
+    target = safe_resolve_under(ASSETS_DIR, filename)
+    if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(target)
 
 
 @router.get("/assets/thumb/{filename}")
 def serve_asset_thumb(filename: str):
-    """Serves generated thumbnail image."""
-    target = THUMBS_DIR / filename
-    if not target.exists():
+    """Serves generated thumbnail image (generating on-demand for legacy image assets)."""
+    target = safe_resolve_under(THUMBS_DIR, filename)
+    if not target.exists() and filename.endswith("_thumb.jpg"):
+        asset_id = filename[: -len("_thumb.jpg")]
+        db = SessionLocal()
+        try:
+            ast = db.query(DBAsset).filter(DBAsset.id == asset_id).first()
+            if ast and ast.media_type == "image" and ast.file_path:
+                from backend.app.security import generate_image_thumbnail, resolve_approved_path
+                src_path = resolve_approved_path(ast.file_path, [ASSETS_DIR, settings.STORAGE_DIR])
+                if src_path.exists():
+                    generate_image_thumbnail(src_path, target, max_width=360, quality=80)
+        finally:
+            db.close()
+    if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="Thumbnail not found")
     return FileResponse(target, media_type="image/jpeg")

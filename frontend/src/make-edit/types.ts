@@ -99,6 +99,7 @@ export interface AssetLibraryItem {
   media_type: "video" | "image" | "audio" | "font";
   file_path: string;
   file_url: string;
+  thumbnail_url?: string;
   file_size_mb: number;
   duration_sec?: number;
   width?: number;

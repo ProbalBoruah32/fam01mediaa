@@ -32,16 +32,24 @@ export const EditorRenderModal: React.FC<EditorRenderModalProps> = ({
   const [fps, setFps] = useState<number>(project.fps || 30);
   const [job, setJob] = useState<EditorRenderJob | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pollError, setPollError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!job || job.status === "completed" || job.status === "failed") return;
 
+    let failCount = 0;
     const interval = setInterval(async () => {
       try {
         const updated = await getEditorRenderJob(job.job_id);
+        failCount = 0;
         setJob(updated);
-      } catch (err) {
+      } catch (err: any) {
+        failCount += 1;
         console.error("Failed to poll render job:", err);
+        if (failCount >= 3 || String(err?.message || "").includes("404")) {
+          clearInterval(interval);
+          setPollError(err?.message || "Lost connection to render job.");
+        }
       }
     }, 1000);
 
@@ -53,6 +61,7 @@ export const EditorRenderModal: React.FC<EditorRenderModalProps> = ({
   const handleStartRender = async () => {
     try {
       setLoading(true);
+      setPollError(null);
       const res = await startEditorRender(project.id, crf, exportFormat, resolution, fps);
       setJob(res);
     } catch (e) {
@@ -62,32 +71,39 @@ export const EditorRenderModal: React.FC<EditorRenderModalProps> = ({
     }
   };
 
-  const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+  const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 select-none">
-      <div className="bg-editor-card border border-editor-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 select-none">
+      <div className="bg-editor-card border border-editor-border rounded-2xl w-full max-w-lg max-h-[90dvh] shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="h-14 border-b border-editor-border px-6 flex items-center justify-between bg-editor-panel/50">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-600/30">
+        <div className="min-h-14 py-3 border-b border-editor-border px-4 sm:px-6 flex items-center justify-between gap-2 bg-editor-panel/50 shrink-0">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-600/30 shrink-0">
               <Film className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-white">Local CPU Timeline Renderer</h2>
-              <p className="text-[10px] text-slate-400">FFmpeg Multitrack Encoding</p>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-white truncate">Local CPU Timeline Renderer</h2>
+              <p className="text-[10px] text-slate-400 truncate">FFmpeg Multitrack Encoding</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-editor-panel transition"
+            aria-label="Close render dialog"
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-editor-panel transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-5 text-xs text-slate-300">
+        <div className="p-4 sm:p-6 space-y-5 text-xs text-slate-300 overflow-y-auto flex-1">
+          {pollError && (
+            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">
+              {pollError}
+            </div>
+          )}
           {!job ? (
             <div className="space-y-4">
               <div className="p-3.5 rounded-xl bg-editor-panel border border-editor-border space-y-2">

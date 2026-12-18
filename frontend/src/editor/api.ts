@@ -6,7 +6,7 @@ import {
   AspectRatioPreset,
 } from "./types";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
 export async function createEditorProject(
   name: string = "New Creative Project",

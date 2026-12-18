@@ -44,9 +44,11 @@ export const RenderExportModal: React.FC<RenderExportModalProps> = ({
   useEffect(() => {
     if (!job || job.status === "completed" || job.status === "failed") return;
 
+    let failCount = 0;
     const interval = setInterval(async () => {
       try {
         const updated = await getRenderStatus(projectId, job.id);
+        failCount = 0;
         setJob(updated);
         if (updated.status === "completed" || updated.status === "failed") {
           setRendering(false);
@@ -55,7 +57,13 @@ export const RenderExportModal: React.FC<RenderExportModalProps> = ({
           }
         }
       } catch (e: any) {
+        failCount += 1;
         console.error("Poll error:", e);
+        if (failCount >= 3 || String(e?.message || "").includes("404") || String(e?.message || "").toLowerCase().includes("not found")) {
+          clearInterval(interval);
+          setRendering(false);
+          setError(e?.message || "Lost connection to render job. Start a new render or retry.");
+        }
       }
     }, 1200);
 
@@ -98,34 +106,44 @@ export const RenderExportModal: React.FC<RenderExportModalProps> = ({
     }
   };
 
+  const outputPath = job?.output_filepath || (job as any)?.output_video_path || "";
+  const outputFilename = outputPath ? outputPath.split(/[\\/]/).pop() : "";
+  const renderOutputUrl =
+    (job as any)?.output_url ||
+    (outputFilename
+      ? `/api/make-edit/media/render/${encodeURIComponent(projectId)}/${encodeURIComponent(outputFilename)}`
+      : "");
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-2xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-editor-border flex items-center justify-between bg-editor-card/60">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-editor-border flex items-center justify-between gap-2 bg-editor-card/60 shrink-0">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20 shrink-0">
               <Film className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white tracking-wide">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
                 Render & Export Video
               </h2>
-              <p className="text-xs text-editor-muted">
+              <p className="text-xs text-editor-muted truncate">
                 Synthesize your replaced video timeline using CPU FFmpeg rendering.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition"
+            aria-label="Close render and export dialog"
+            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 flex-1 overflow-y-auto space-y-5">
+        <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-5">
           {error && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center space-x-2 text-xs text-red-300">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -134,7 +152,7 @@ export const RenderExportModal: React.FC<RenderExportModalProps> = ({
           )}
 
           {/* If render completed, show preview */}
-          {job?.status === "completed" && (job.output_filepath || (job as any).output_video_path) && (
+          {job?.status === "completed" && renderOutputUrl && (
             <div className="bg-editor-card border border-emerald-500/40 rounded-xl p-4 space-y-3">
               <div className="flex items-center space-x-2 text-emerald-400 text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
@@ -143,21 +161,17 @@ export const RenderExportModal: React.FC<RenderExportModalProps> = ({
 
               <div className="aspect-video bg-black rounded-lg overflow-hidden border border-editor-border flex items-center justify-center">
                 <video
-                  src={`http://127.0.0.1:8000/api/make-edit/media?path=${encodeURIComponent(
-                    job.output_filepath || (job as any).output_video_path
-                  )}`}
+                  src={renderOutputUrl}
                   controls
                   className="w-full h-full object-contain"
                 />
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
                 <a
-                  href={`http://127.0.0.1:8000/api/make-edit/media?path=${encodeURIComponent(
-                    job.output_filepath || (job as any).output_video_path
-                  )}`}
+                  href={renderOutputUrl}
                   download={`${projectName.toLowerCase().replace(/\s+/g, "_")}_rendered.mp4`}
-                  className="flex-1 flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 rounded-lg transition shadow-md shadow-emerald-600/20"
+                  className="flex-1 flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2.5 sm:py-2 rounded-lg transition shadow-md shadow-emerald-600/20 min-h-[40px]"
                 >
                   <Download className="w-4 h-4" />
                   <span>Download MP4 Video</span>
@@ -165,9 +179,9 @@ export const RenderExportModal: React.FC<RenderExportModalProps> = ({
 
                 {((job as any).output_otio_path || job.output_filepath) && (
                   <a
-                    href={`http://127.0.0.1:8000/api/make-edit/projects/${projectId}/export-otio`}
+                    href={`/api/make-edit/projects/${encodeURIComponent(projectId)}/export-otio`}
                     download={`${projectName.toLowerCase().replace(/\s+/g, "_")}.otio`}
-                    className="flex items-center space-x-1.5 px-3 py-2 bg-editor-hover hover:bg-editor-panel border border-editor-border text-slate-300 hover:text-white text-xs rounded-lg transition"
+                    className="flex items-center justify-center space-x-1.5 px-3 py-2.5 sm:py-2 bg-editor-hover hover:bg-editor-panel border border-editor-border text-slate-300 hover:text-white text-xs rounded-lg transition min-h-[40px]"
                     title="Export OpenTimelineIO format for DaVinci Resolve & Premiere"
                   >
                     <Layers className="w-3.5 h-3.5 text-cyan-400" />

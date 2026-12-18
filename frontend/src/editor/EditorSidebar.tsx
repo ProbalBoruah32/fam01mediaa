@@ -513,7 +513,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
   };
 
   return (
-    <div className="w-80 bg-editor-card border-r border-editor-border flex flex-col select-none">
+    <div className="w-full lg:w-80 flex-1 bg-editor-card lg:border-r border-editor-border flex flex-col select-none">
       {/* 8-Tab Navigation Grid */}
       <div className="grid grid-cols-4 border-b border-editor-border bg-editor-panel/50 p-1 gap-1">
         {[
@@ -531,6 +531,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id as SidebarTab)}
               className={`flex flex-col items-center py-2 rounded text-[10px] font-semibold transition ${
                 isActive ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-white"
@@ -544,7 +545,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
       </div>
 
       {/* Tab Content Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
         {/* MEDIA TAB */}
         {activeTab === "media" && (
           <div className="space-y-4">
@@ -585,8 +586,10 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = ({
                       </div>
                     </div>
                     <button
+                      type="button"
                       onClick={() => handleAddMediaClip(ast)}
-                      className="p-1.5 rounded bg-cyan-600/30 hover:bg-cyan-600 text-cyan-300 hover:text-white text-xs font-medium transition shrink-0 ml-2"
+                      aria-label={`Add ${ast.name} to timeline`}
+                      className="p-2 sm:p-1.5 rounded bg-cyan-600/30 hover:bg-cyan-600 text-cyan-300 hover:text-white text-xs font-medium transition shrink-0 ml-2"
                       title="Add to Timeline"
                     >
                       <Plus className="w-3.5 h-3.5" />

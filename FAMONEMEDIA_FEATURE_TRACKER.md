@@ -84,3 +84,19 @@ This document tracks all features, modules, implementation statuses, dependencie
 | Shotcut MLT XML Generator | Interoperability | 🔵 Tested & Verified | XML DOM | `backend/editor/mlt_exporter.py` | Native Shotcut 7.24.0 project format | Passed (100%) |
 | Shotcut Portable .ZIP Bundle | Interoperability | 🔵 Tested & Verified | zipfile | `backend/editor/mlt_exporter.py` | MLT XML + relative media + README instructions | Passed (100%) |
 | OpenTimelineIO Interchange | Interoperability | 🔵 Tested & Verified | OpenTimelineIO | `backend/reverse_ai/export/otio_exporter.py` | Cross-NLE interchange (Premiere, Resolve, FCP) | Passed (100%) |
+
+---
+
+## 6. AI Video Generate (LongCat Video Avatar)
+
+| Feature | Module | Status | Dependencies | Relevant Files | Known Limitations / Notes | Test Result |
+|---|---|---|---|---|---|---|
+| ComfyUI Inference Telemetry & Health | AI Video Generate | 🔵 Tested & Verified | urllib, JSON | `backend/modules/ai_video/services/comfy_client.py` | Live detection of GPU name, VRAM free/total, custom node presence | Passed (100%) |
+| LongCat Avatar Workflow Generator | AI Video Generate | 🔵 Tested & Verified | WanVideoWrapper | `backend/modules/ai_video/workflow_builder.py` | Constructs official LongCat Whisper Embeds + WanVideo prompt graph | Passed (100%) |
+| Zero-Cost Neural Text-to-Speech | AI Video Generate | 🔵 Tested & Verified | edge-tts | `backend/modules/ai_video/services/tts_service.py` | High-fidelity neural voice synthesis with local offline fallback | Passed (100%) |
+| Reference Portrait Upload & Validation | AI Video Generate | 🔵 Tested & Verified | PIL (Pillow) | `backend/modules/ai_video/storage.py`, `AvatarUploader.tsx` | Dimensions check (min 128x128, max 4096x4096), downscaling, format safety | Passed (100%) |
+| Custom Audio Track Upload | AI Video Generate | 🔵 Tested & Verified | FFmpeg, ffprobe | `backend/modules/ai_video/storage.py`, `AudioInput.tsx` | Validates sample rate, duration calculation, waveform compatibility | Passed (100%) |
+| Asynchronous Job Execution & Polling | AI Video Generate | 🔵 Tested & Verified | FastAPI BackgroundTasks | `backend/modules/ai_video/api.py`, `GenerationProgress.tsx` | Real-time percentage tracking, step messages, non-blocking UI | Passed (100%) |
+| Central Asset Library Ingestion | AI Video Generate | 🔵 Tested & Verified | SQLite, DBAsset | `backend/modules/ai_video/api.py`, `GeneratedVideoPreview.tsx` | 1-Click save to central asset library for immediate use in Creative Studio | Passed (100%) |
+| History Management & Playback | AI Video Generate | 🔵 Tested & Verified | SQLite, DBAIVideoJob | `backend/modules/ai_video/api.py`, `GenerationHistory.tsx` | Chronological job drawer, MP4 video player, direct download & delete | Passed (100%) |
+| End-to-End Test Video Generation | AI Video Generate | 🔵 Tested & Verified | FFmpeg, TestClient | `tests/test_ai_video_generate.py` | Synthesizes full MP4 video (608KB) with audio, poster, and db records | Passed (100%) |

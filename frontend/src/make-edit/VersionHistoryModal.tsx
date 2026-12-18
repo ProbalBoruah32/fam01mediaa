@@ -80,33 +80,35 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-2xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-editor-border flex items-center justify-between bg-editor-card/60">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-editor-border flex items-center justify-between gap-2 bg-editor-card/60 shrink-0">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20 shrink-0">
               <History className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white tracking-wide">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
                 Version History & Snapshots
               </h2>
-              <p className="text-xs text-editor-muted">
+              <p className="text-xs text-editor-muted truncate">
                 Create immutable snapshots of your edits or roll back to any previous state.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition"
+            aria-label="Close version history"
+            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 flex-1 overflow-y-auto space-y-4">
+        <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-4">
           {error && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center space-x-2 text-xs text-red-300">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -124,7 +126,11 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                 <Bookmark className="w-4 h-4 text-purple-400" />
                 <span>Save New Version Snapshot</span>
               </div>
+              <label htmlFor="version-snapshot-name" className="sr-only">
+                Snapshot name
+              </label>
               <input
+                id="version-snapshot-name"
                 type="text"
                 placeholder="Snapshot Name (e.g. Added Cyberpunk Intro & Logo)"
                 value={newVersionName}
@@ -132,7 +138,11 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
                 required
                 className="w-full bg-editor-panel border border-editor-border rounded-lg px-3 py-2 text-xs text-white placeholder-editor-muted focus:outline-none focus:ring-1 focus:ring-purple-500"
               />
+              <label htmlFor="version-snapshot-desc" className="sr-only">
+                Snapshot description
+              </label>
               <textarea
+                id="version-snapshot-desc"
                 placeholder="Optional description of changes..."
                 value={newVersionDesc}
                 onChange={(e) => setNewVersionDesc(e.target.value)}
@@ -158,6 +168,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
             </form>
           ) : (
             <button
+              type="button"
               onClick={() => setIsCreating(true)}
               className="w-full py-2.5 px-4 rounded-xl border border-dashed border-purple-500/40 hover:border-purple-500 bg-purple-950/10 hover:bg-purple-950/20 text-purple-300 text-xs font-medium flex items-center justify-center space-x-2 transition"
             >
@@ -174,7 +185,7 @@ export const VersionHistoryModal: React.FC<VersionHistoryModalProps> = ({
               return (
                 <div
                   key={ver.version_id}
-                  className={`p-4 rounded-xl border transition flex items-center justify-between gap-4 ${
+                  className={`p-3.5 sm:p-4 rounded-xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 ${
                     isActive
                       ? "bg-purple-950/20 border-purple-500/50 shadow-md shadow-purple-950/20"
                       : "bg-editor-card border-editor-border hover:border-slate-600"

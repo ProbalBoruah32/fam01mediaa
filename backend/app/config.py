@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     # Job settings
     MAX_CONCURRENT_JOBS: int = 2
 
+    # Upload size limits
+    MAX_VIDEO_UPLOAD_BYTES: int = 500 * 1024 * 1024  # 500 MB
+    MAX_AUDIO_UPLOAD_BYTES: int = 50 * 1024 * 1024   # 50 MB
+    MAX_IMAGE_UPLOAD_BYTES: int = 25 * 1024 * 1024   # 25 MB
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

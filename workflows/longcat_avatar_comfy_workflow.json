@@ -1,0 +1,71 @@
+{
+  "name": "FAMONEMEDIA LongCat Video Avatar ComfyUI Workflow",
+  "version": "1.0",
+  "author": "FAMONEMEDIA & Meituan LongCat AI",
+  "description": "Standardized WanVideoWrapper LongCat Avatar pipeline generating talking head video from portrait image and audio track.",
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WanVideoModelLoader",
+      "properties": {
+        "model_name": "LongCat-Avatar_comfy_bf16.safetensors",
+        "precision": "bf16",
+        "quantization": "none"
+      }
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "properties": {
+        "image": "reference_avatar.png"
+      }
+    },
+    {
+      "id": 3,
+      "type": "LoadAudio",
+      "properties": {
+        "audio": "input_speech.wav"
+      }
+    },
+    {
+      "id": 4,
+      "type": "LongCat Avatar Whisper Embeds",
+      "properties": {
+        "whisper_model": "large-v3",
+        "fps": 25,
+        "num_frames": 75
+      }
+    },
+    {
+      "id": 5,
+      "type": "WanVideoSampler",
+      "properties": {
+        "steps": 20,
+        "audio_scale": 3.5,
+        "audio_cfg": 3.5,
+        "block_swap": 12,
+        "attention_mode": "sdpa",
+        "width": 720,
+        "height": 1280,
+        "num_frames": 75,
+        "overlap_frames": 8
+      }
+    },
+    {
+      "id": 6,
+      "type": "WanVideoVAEDecode",
+      "properties": {}
+    },
+    {
+      "id": 7,
+      "type": "VHS_VideoCombine",
+      "properties": {
+        "frame_rate": 25,
+        "format": "video/h264-mp4",
+        "pix_fmt": "yuv420p",
+        "crf": 20,
+        "filename_prefix": "FAMONEMEDIA_LongCat"
+      }
+    }
+  ]
+}

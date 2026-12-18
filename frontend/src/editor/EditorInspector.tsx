@@ -40,7 +40,7 @@ export const EditorInspector: React.FC<EditorInspectorProps> = ({
 
   if (!clip) {
     return (
-      <div className="w-80 bg-editor-card border-l border-editor-border p-6 flex flex-col items-center justify-center text-center select-none">
+      <div className="w-full lg:w-80 flex-1 bg-editor-card lg:border-l border-editor-border p-6 flex flex-col items-center justify-center text-center select-none">
         <Sliders className="w-8 h-8 text-slate-600 mb-2" />
         <p className="text-xs font-semibold text-slate-400">Clip Inspector</p>
         <p className="text-[11px] text-slate-600 mt-1">Select a clip on the timeline to customize transform, keyframes, color grading, or audio</p>
@@ -142,7 +142,7 @@ export const EditorInspector: React.FC<EditorInspectorProps> = ({
   };
 
   return (
-    <div className="w-80 bg-editor-card border-l border-editor-border flex flex-col overflow-y-auto select-none text-xs">
+    <div className="w-full lg:w-80 flex-1 bg-editor-card lg:border-l border-editor-border flex flex-col overflow-y-auto select-none text-xs">
       {/* Top Header */}
       <div className="p-3.5 border-b border-editor-border flex items-center justify-between bg-editor-panel/40">
         <div className="truncate">
@@ -150,8 +150,10 @@ export const EditorInspector: React.FC<EditorInspectorProps> = ({
           <h3 className="font-bold text-white text-xs truncate">{clip.name}</h3>
         </div>
         <button
+          type="button"
           onClick={() => onDeleteClip(clip.id)}
-          className="p-1.5 rounded bg-rose-950/40 text-rose-400 hover:bg-rose-900/60 transition"
+          aria-label={`Delete clip ${clip.name}`}
+          className="p-2 sm:p-1.5 rounded bg-rose-950/40 text-rose-400 hover:bg-rose-900/60 transition"
           title="Delete Clip"
         >
           <Trash2 className="w-3.5 h-3.5" />

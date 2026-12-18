@@ -105,33 +105,35 @@ export const SmartMatchModal: React.FC<SmartMatchModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-3xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-editor-border flex items-center justify-between bg-editor-card/60">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-editor-border flex items-center justify-between gap-2 bg-editor-card/60 shrink-0">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/20 shrink-0">
               <Sparkles className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-white tracking-wide">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
                 Smart Asset Auto-Matcher
               </h2>
-              <p className="text-xs text-editor-muted">
+              <p className="text-xs text-editor-muted truncate">
                 Heuristically matches your uploaded assets to original video clips, graphics, and audio.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition"
+            aria-label="Close smart matcher"
+            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 flex-1 overflow-y-auto">
+        <div className="p-4 sm:p-6 flex-1 overflow-y-auto">
           {loading ? (
             <div className="h-48 flex flex-col items-center justify-center space-y-2 text-editor-muted text-xs">
               <RefreshCw className="w-6 h-6 text-purple-400 animate-spin" />
@@ -148,14 +150,15 @@ export const SmartMatchModal: React.FC<SmartMatchModalProps> = ({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="flex items-center justify-between pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                 <span className="text-xs text-editor-muted">
                   Found <strong className="text-white">{suggestions.length}</strong> suggested
                   replacement(s)
                 </span>
                 <button
+                  type="button"
                   onClick={handleApplyAll}
-                  className="flex items-center space-x-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-md transition"
+                  className="flex items-center space-x-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-md transition min-h-[36px]"
                 >
                   <CheckCheck className="w-4 h-4" />
                   <span>Apply All Matches</span>
@@ -169,13 +172,13 @@ export const SmartMatchModal: React.FC<SmartMatchModalProps> = ({
                 return (
                   <div
                     key={s.component_id}
-                    className={`p-4 rounded-xl border transition ${
+                    className={`p-3.5 sm:p-4 rounded-xl border transition ${
                       isApplied
                         ? "bg-emerald-950/20 border-emerald-500/40"
                         : "bg-editor-card border-editor-border hover:border-purple-500/50"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                       {/* Left: Original Target */}
                       <div className="flex-1 min-w-0">
                         <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">

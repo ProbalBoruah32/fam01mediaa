@@ -58,12 +58,44 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
   };
 
-  const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
+  const seekFromClientX = (clientX: number) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const clickX = e.clientX - rect.left + containerRef.current.scrollLeft;
+    const clickX = clientX - rect.left + containerRef.current.scrollLeft;
     const seekSec = Math.max(0, Math.min(totalDuration, clickX / zoomLevel));
     onSeek(seekSec);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsScrubbing(true);
+    seekFromClientX(e.clientX);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isScrubbing) return;
+    seekFromClientX(e.clientX);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isScrubbing) return;
+    setIsScrubbing(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const handleScrubKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      onSeek(Math.max(0, currentTime - (e.shiftKey ? 5 : 1)));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      onSeek(Math.min(totalDuration, currentTime + (e.shiftKey ? 5 : 1)));
+    }
   };
 
   const renderTrackItem = (comp: ComponentItem, colorClass: string) => {
@@ -71,21 +103,22 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
     const itemName = comp.title || (comp as any).name || comp.id;
     const userLabel = comp.replacement?.original_filename || (comp as any).replacement_data?.user_label || itemName;
     const left = comp.start_time * zoomLevel;
-    const width = Math.max(dur * zoomLevel, 12);
+    const width = Math.max(dur * zoomLevel, 16);
     const isSelected = selectedComponent?.id === comp.id;
     const isReplaced = comp.status === "replaced";
     const isRemoved = comp.status === "removed";
 
     return (
-      <div
+      <button
         key={comp.id}
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           onSelectComponent(comp);
           onSeek(comp.start_time);
         }}
         style={{ left: `${left}px`, width: `${width}px` }}
-        className={`absolute top-1 bottom-1 rounded-md px-2 flex items-center justify-between cursor-pointer select-none transition group text-xs overflow-hidden ${
+        className={`absolute top-1 bottom-1 rounded-md px-2 flex items-center justify-between cursor-pointer select-none transition group text-xs overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 ${
           isSelected
             ? "ring-2 ring-purple-400 z-20 shadow-lg shadow-purple-500/30"
             : "hover:ring-1 hover:ring-white/40"
@@ -107,7 +140,7 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
         <span className="text-[9px] font-mono opacity-60 ml-1 flex-shrink-0">
           {dur.toFixed(1)}s
         </span>
-      </div>
+      </button>
     );
   };
 
@@ -119,22 +152,24 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
   }
 
   return (
-    <div className="bg-editor-card border-t border-editor-border flex flex-col h-64 select-none">
+    <div className="bg-editor-card border-t border-editor-border flex flex-col min-h-[240px] sm:h-64 select-none shrink-0">
       {/* Timeline Controls Bar */}
-      <div className="h-10 px-4 border-b border-editor-border flex items-center justify-between bg-editor-panel/70">
-        <div className="flex items-center space-x-3">
+      <div className="min-h-10 py-1.5 px-3 sm:px-4 border-b border-editor-border flex flex-wrap items-center justify-between gap-2 bg-editor-panel/70">
+        <div className="flex items-center space-x-2 sm:space-x-3">
           {onTogglePlay && (
             <button
+              type="button"
               onClick={onTogglePlay}
-              className="p-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition shadow-sm"
+              aria-label={isPlaying ? "Pause timeline" : "Play timeline"}
+              className="p-2 sm:p-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition shadow-sm min-h-[34px] min-w-[34px] flex items-center justify-center"
               title={isPlaying ? "Pause (Space)" : "Play (Space)"}
             >
               {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
             </button>
           )}
 
-          <div className="flex items-center space-x-2 font-mono text-xs bg-editor-card px-2.5 py-1 rounded-md border border-editor-border">
-            <Clock className="w-3.5 h-3.5 text-purple-400" />
+          <div className="flex items-center space-x-1.5 sm:space-x-2 font-mono text-xs bg-editor-card px-2 sm:px-2.5 py-1 rounded-md border border-editor-border">
+            <Clock className="w-3.5 h-3.5 text-purple-400 shrink-0" />
             <span className="text-white font-bold">{formatTimecode(currentTime)}</span>
             <span className="text-editor-muted">/</span>
             <span className="text-editor-muted">{formatTimecode(totalDuration)}</span>
@@ -158,10 +193,12 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
         </div>
 
         {/* Zoom Controls */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1.5 sm:space-x-2">
           <button
+            type="button"
             onClick={() => setZoomLevel((z) => Math.max(15, z - 10))}
-            className="p-1 text-slate-400 hover:text-white rounded hover:bg-editor-hover transition"
+            aria-label="Zoom out timeline"
+            className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-editor-hover transition min-h-[32px] min-w-[32px] flex items-center justify-center"
             title="Zoom Out"
           >
             <ZoomOut className="w-4 h-4" />
@@ -171,12 +208,15 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
             min={15}
             max={150}
             value={zoomLevel}
+            aria-label="Timeline zoom level"
             onChange={(e) => setZoomLevel(Number(e.target.value))}
-            className="w-20 accent-purple-500 cursor-pointer h-1 bg-editor-border rounded-lg"
+            className="w-16 sm:w-20 accent-purple-500 cursor-pointer h-1.5 bg-editor-border rounded-lg"
           />
           <button
+            type="button"
             onClick={() => setZoomLevel((z) => Math.min(150, z + 10))}
-            className="p-1 text-slate-400 hover:text-white rounded hover:bg-editor-hover transition"
+            aria-label="Zoom in timeline"
+            className="p-1.5 text-slate-400 hover:text-white rounded hover:bg-editor-hover transition min-h-[32px] min-w-[32px] flex items-center justify-center"
             title="Zoom In"
           >
             <ZoomIn className="w-4 h-4" />
@@ -187,7 +227,7 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
       {/* Multitrack Scroller */}
       <div className="flex-1 flex overflow-hidden">
         {/* Track Headers (Left fixed) */}
-        <div className="w-32 bg-editor-card/90 border-r border-editor-border flex flex-col flex-shrink-0 text-xs font-semibold text-editor-muted">
+        <div className="w-24 sm:w-32 bg-editor-card/90 border-r border-editor-border flex flex-col flex-shrink-0 text-[11px] sm:text-xs font-semibold text-editor-muted">
           <div className="h-6 border-b border-editor-border px-2 flex items-center text-[10px] uppercase tracking-wider text-slate-500">
             Tracks
           </div>
@@ -201,7 +241,7 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
           </div>
           <div className="h-10 border-b border-editor-border/50 px-2 flex items-center space-x-1.5 text-cyan-300">
             <Type className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="truncate">Text & Titles</span>
+            <span className="truncate">Text</span>
           </div>
           <div className="h-10 border-b border-editor-border/50 px-2 flex items-center space-x-1.5 text-indigo-300">
             <Music className="w-3.5 h-3.5 flex-shrink-0" />
@@ -213,11 +253,21 @@ export const EditTimeline: React.FC<EditTimelineProps> = ({
           </div>
         </div>
 
-        {/* Tracks Content (Scrollable) */}
+        {/* Tracks Content (Scrollable + Pointer scrubbing) */}
         <div
           ref={containerRef}
-          onClick={handleTimelineClick}
-          className="flex-1 overflow-x-auto overflow-y-hidden relative bg-editor-bg/80 cursor-crosshair"
+          role="slider"
+          tabIndex={0}
+          aria-label="Make Your Edit timeline scrubber"
+          aria-valuemin={0}
+          aria-valuemax={Number(totalDuration.toFixed(2))}
+          aria-valuenow={Number(currentTime.toFixed(2))}
+          onKeyDown={handleScrubKeyDown}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="flex-1 overflow-x-auto overflow-y-hidden relative bg-editor-bg/80 cursor-crosshair touch-pan-x focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-purple-400"
         >
           <div style={{ width: `${Math.max(totalWidth + 100, 600)}px` }} className="relative h-full">
             {/* Time Ruler */}

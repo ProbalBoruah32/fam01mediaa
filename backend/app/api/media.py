@@ -4,11 +4,11 @@ Delivers thumbnails, representative frames, and video streams with HTTP 206 Part
 """
 
 from __future__ import annotations
-import os
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import FileResponse, Response
 from backend.app.config import settings
+from backend.app.security import resolve_approved_path, safe_resolve_under
 from backend.reverse_ai.jobs.storage import storage_manager
 
 router = APIRouter(prefix="/api/media", tags=["Media"])
@@ -16,28 +16,31 @@ router = APIRouter(prefix="/api/media", tags=["Media"])
 
 @router.get("/thumbnail/{project_id}/{filename}")
 def get_thumbnail(project_id: str, filename: str):
-    file_path = storage_manager.get_thumbnails_dir(project_id) / filename
-    if not file_path.exists():
+    safe_resolve_under(settings.OUTPUTS_DIR, project_id)
+    file_path = safe_resolve_under(storage_manager.get_thumbnails_dir(project_id), filename)
+    if not file_path.exists() or not file_path.is_file():
         raise HTTPException(status_code=404, detail="Thumbnail not found")
     return FileResponse(str(file_path), media_type="image/jpeg")
 
 
 @router.get("/frame/{project_id}/{filename}")
 def get_frame(project_id: str, filename: str):
-    file_path = storage_manager.get_frames_dir(project_id) / filename
-    if not file_path.exists():
+    safe_resolve_under(settings.OUTPUTS_DIR, project_id)
+    file_path = safe_resolve_under(storage_manager.get_frames_dir(project_id), filename)
+    if not file_path.exists() or not file_path.is_file():
         raise HTTPException(status_code=404, detail="Frame not found")
     return FileResponse(str(file_path), media_type="image/jpeg")
 
 
 @router.get("/video/{project_id}")
 def stream_video(project_id: str, request: Request):
+    safe_resolve_under(settings.OUTPUTS_DIR, project_id)
     project = storage_manager.load_project(project_id)
     if not project or not project.video_path:
         raise HTTPException(status_code=404, detail="Video not found for this project")
 
-    path = Path(project.video_path)
-    if not path.exists():
+    path = resolve_approved_path(project.video_path, [settings.STORAGE_DIR, settings.OUTPUTS_DIR])
+    if not path.exists() or not path.is_file():
         raise HTTPException(status_code=404, detail="Video file missing on disk")
 
     file_size = path.stat().st_size

@@ -61,3 +61,37 @@ class DBAsset(Base):
     waveform_json = Column(Text, nullable=True) # Array of normalized peak values [0.1, 0.4, 0.9, ...]
     tags = Column(String(255), default="")
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class DBAIVideoJob(Base):
+    __tablename__ = "ai_video_jobs"
+
+    id = Column(String(64), primary_key=True, index=True)
+    title = Column(String(255), nullable=False, default="Untitled AI Avatar")
+    status = Column(String(32), default="pending", index=True) # "pending" | "processing" | "completed" | "failed" | "cancelled"
+    progress = Column(Integer, default=0)
+    step_message = Column(String(255), default="Initialized")
+    model_name = Column(String(64), default="LongCat-Avatar_comfy_bf16")
+
+    # Inputs
+    reference_image_path = Column(String(512), nullable=True)
+    reference_image_url = Column(String(512), nullable=True)
+    audio_mode = Column(String(32), default="tts") # "tts" | "audio_upload"
+    script_text = Column(Text, nullable=True)
+    voice_id = Column(String(64), nullable=True)
+    audio_path = Column(String(512), nullable=True)
+    audio_url = Column(String(512), nullable=True)
+    settings_json = Column(Text, nullable=True) # Serialized dictionary of generation parameters
+
+    # Outputs
+    output_video_path = Column(String(512), nullable=True)
+    output_video_url = Column(String(512), nullable=True)
+    output_thumbnail_url = Column(String(512), nullable=True)
+    duration_sec = Column(Float, default=0.0)
+    width = Column(Integer, default=1080)
+    height = Column(Integer, default=1920)
+    error_message = Column(Text, nullable=True)
+    saved_asset_id = Column(String(64), nullable=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    completed_at = Column(DateTime, nullable=True)

@@ -170,7 +170,13 @@ def ingest_media_file(src_path: Path, original_filename: str) -> DBAsset:
         if generate_video_thumbnail(dest_path, thumb_path):
             thumb_url = f"/api/editor/assets/thumb/{thumb_name}"
     elif meta["media_type"] == "image":
-        thumb_url = f"/api/editor/assets/file/{safe_name}"
+        from backend.app.security import generate_image_thumbnail
+        thumb_name = f"{asset_id}_thumb.jpg"
+        thumb_path = THUMBS_DIR / thumb_name
+        if generate_image_thumbnail(dest_path, thumb_path, max_width=360, quality=80):
+            thumb_url = f"/api/editor/assets/thumb/{thumb_name}"
+        else:
+            thumb_url = f"/api/editor/assets/file/{safe_name}"
 
     # Waveform (if audio or video)
     waveform_json = None

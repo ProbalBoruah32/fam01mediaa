@@ -40,36 +40,38 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({ isOpen, onClose 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4 select-none">
-      <div className="bg-editor-card border border-editor-border rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 select-none">
+      <div className="bg-editor-card border border-editor-border rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-editor-border bg-editor-panel/50">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-editor-border bg-editor-panel/50 shrink-0">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 shrink-0">
               <Activity className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-sm font-semibold text-white">System Hardware & AI Model Status</h3>
-              <p className="text-[11px] text-editor-muted">Windows CPU-only local execution audit</p>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-white truncate">System Hardware & AI Model Status</h3>
+              <p className="text-[11px] text-editor-muted truncate">Windows CPU-only local execution audit</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-editor-muted hover:text-white p-1 rounded-md transition"
+            aria-label="Close system settings"
+            className="text-editor-muted hover:text-white p-2 rounded-md transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-6 overflow-y-auto flex-1">
           {/* Hardware Specs Grid */}
           {hardware && (
             <div className="space-y-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 Host System Metrics
               </h4>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-editor-panel/50 border border-editor-border p-3.5 rounded-xl space-y-1">
                   <div className="flex items-center justify-between text-cyan-400">
                     <Cpu className="w-4 h-4" />

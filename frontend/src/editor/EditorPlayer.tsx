@@ -121,11 +121,11 @@ export const EditorPlayer: React.FC<EditorPlayerProps> = ({
   const getAspectClass = () => {
     switch (project.aspect_ratio) {
       case "9:16":
-        return "aspect-[9/16] max-h-[460px] w-auto";
+        return "aspect-[9/16] max-h-[42dvh] lg:max-h-[460px] w-auto";
       case "1:1":
-        return "aspect-square max-h-[460px] w-auto";
+        return "aspect-square max-h-[42dvh] lg:max-h-[460px] w-auto";
       case "4:5":
-        return "aspect-[4/5] max-h-[460px] w-auto";
+        return "aspect-[4/5] max-h-[42dvh] lg:max-h-[460px] w-auto";
       case "21:9":
         return "aspect-[21/9] w-full max-w-[700px]";
       default:
@@ -134,11 +134,11 @@ export const EditorPlayer: React.FC<EditorPlayerProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-editor-bg border-r border-editor-border relative select-none">
+    <div className="flex-1 flex flex-col bg-editor-bg lg:border-r border-editor-border relative select-none min-h-[250px] lg:min-h-0">
       {/* Canvas Area */}
       <div
         ref={containerRef}
-        className="flex-1 flex items-center justify-center p-4 bg-gradient-to-b from-[#0b0f19] to-[#080b11] relative overflow-hidden"
+        className="flex-1 flex items-center justify-center p-2.5 sm:p-4 bg-gradient-to-b from-[#0b0f19] to-[#080b11] relative overflow-hidden"
       >
         <div
           className={`relative bg-black rounded-xl overflow-hidden border border-slate-800 shadow-2xl flex items-center justify-center ${getAspectClass()}`}

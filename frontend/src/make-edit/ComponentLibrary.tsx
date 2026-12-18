@@ -94,7 +94,7 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
   };
 
   return (
-    <div className="w-80 md:w-96 bg-editor-card border-r border-editor-border flex flex-col justify-between overflow-hidden select-none z-10">
+    <div className="w-full lg:w-80 xl:w-96 flex-1 bg-editor-card border-r border-editor-border flex flex-col justify-between overflow-hidden select-none z-10">
       {/* Top Header & Search */}
       <div className="p-3 border-b border-editor-border space-y-2 bg-editor-panel/50">
         <div className="flex items-center justify-between">
@@ -111,8 +111,12 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
 
         {/* Search Bar */}
         <div className="relative">
+          <label htmlFor="component-library-search" className="sr-only">
+            Search detected components
+          </label>
           <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2 pointer-events-none" />
           <input
+            id="component-library-search"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -130,8 +134,9 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`flex items-center space-x-1 px-2 py-1 rounded-md transition flex-shrink-0 ${
+                className={`flex items-center space-x-1 px-2 py-1.5 rounded-md transition flex-shrink-0 ${
                   isActive
                     ? "bg-cyan-600 text-white font-medium shadow-sm"
                     : "text-editor-muted hover:text-white hover:bg-editor-panel"
@@ -154,6 +159,7 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
           <span>{selectedIds.length} components selected</span>
           <div className="flex items-center space-x-2">
             <button
+              type="button"
               onClick={() => setSelectedIds([])}
               className="text-[10px] text-slate-400 hover:text-white"
             >
@@ -180,8 +186,16 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
             return (
               <div
                 key={comp.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectComponent(comp)}
-                className={`pt-1.5 pb-1 px-2.5 rounded-lg border cursor-pointer transition flex flex-col space-y-1.5 group ${
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelectComponent(comp);
+                  }
+                }}
+                className={`pt-1.5 pb-1 px-2.5 rounded-lg border cursor-pointer transition flex flex-col space-y-1.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   isSelected
                     ? "border-cyan-400 bg-cyan-950/40 ring-1 ring-cyan-500/30 shadow-md"
                     : isReplaced
@@ -195,8 +209,10 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
                 <div className="flex items-center justify-between text-[10px]">
                   <div className="flex items-center space-x-1.5">
                     <button
+                      type="button"
                       onClick={(e) => toggleSelectId(comp.id, e)}
-                      className="text-slate-400 hover:text-white"
+                      aria-label={`${isChecked ? "Deselect" : "Select"} ${comp.title}`}
+                      className="text-slate-400 hover:text-white p-0.5"
                     >
                       {isChecked ? (
                         <CheckSquare className="w-3.5 h-3.5 text-cyan-400" />
@@ -232,6 +248,8 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
                     <img
                       src={comp.thumbnail_url}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="w-14 h-9 object-cover rounded border border-white/10 flex-shrink-0"
                     />
                   ) : (

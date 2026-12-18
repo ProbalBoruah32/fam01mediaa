@@ -130,56 +130,97 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentTime, selectedClip, onAddMarker, onSplitClip, onDeleteClip, onRippleDeleteClip, onDuplicateClip]);
 
-  // Handle timeline seek clicking/scrubbing
-  const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  // Handle timeline seek clicking/scrubbing with Pointer Events
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
+  const seekFromClientX = (clientX: number) => {
     if (!timelineRef.current) return;
     const rect = timelineRef.current.getBoundingClientRect();
-    const clickX = e.clientX - rect.left + timelineRef.current.scrollLeft;
+    const clickX = clientX - rect.left + timelineRef.current.scrollLeft;
     let seekTime = Math.max(0, clickX / zoomLevel);
     seekTime = getSnappedTime(seekTime);
     onSeek(Math.min(seekTime, duration));
   };
 
-  // Trimming handlers with magnetic snapping
+  const handleTimelinePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("[data-clip-item]") || (e.target as HTMLElement).closest("button")) {
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsScrubbing(true);
+    seekFromClientX(e.clientX);
+  };
+
+  const handleTimelinePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isScrubbing) return;
+    seekFromClientX(e.clientX);
+  };
+
+  const handleTimelinePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isScrubbing) return;
+    setIsScrubbing(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const handleScrubKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      onSeek(Math.max(0, currentTime - (e.shiftKey ? 5 : 1)));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      onSeek(Math.min(duration, currentTime + (e.shiftKey ? 5 : 1)));
+    }
+  };
+
+  // Trimming handlers with Pointer Events + magnetic snapping (touch & mouse compatible)
   const handleStartResize = (
-    e: React.MouseEvent,
+    e: React.PointerEvent,
     clip: EditorClip,
     edge: "left" | "right"
   ) => {
     e.stopPropagation();
+    e.preventDefault();
+    const startClientX = e.clientX;
+    const origStart = clip.start_time;
+    const origDuration = clip.duration;
+
     setResizing({
       clipId: clip.id,
       edge,
-      initialX: e.clientX,
-      initialStart: clip.start_time,
-      initialDuration: clip.duration,
+      initialX: startClientX,
+      initialStart: origStart,
+      initialDuration: origDuration,
     });
 
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const deltaX = moveEvent.clientX - e.clientX;
+    const handlePointerMove = (moveEvent: PointerEvent) => {
+      const deltaX = moveEvent.clientX - startClientX;
       const deltaTime = deltaX / zoomLevel;
 
       if (edge === "left") {
-        let newStart = Math.max(0, clip.start_time + deltaTime);
+        let newStart = Math.max(0, origStart + deltaTime);
         newStart = getSnappedTime(newStart);
-        const newDur = Math.max(0.2, (clip.start_time + clip.duration) - newStart);
+        const newDur = Math.max(0.2, (origStart + origDuration) - newStart);
         onUpdateClip(clip.id, { start_time: newStart, duration: newDur });
       } else {
-        let newEnd = clip.start_time + clip.duration + deltaTime;
+        let newEnd = origStart + origDuration + deltaTime;
         newEnd = getSnappedTime(newEnd);
-        const newDur = Math.max(0.2, newEnd - clip.start_time);
+        const newDur = Math.max(0.2, newEnd - origStart);
         onUpdateClip(clip.id, { duration: newDur });
       }
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       setResizing(null);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
   };
 
   const getTrackIcon = (type: string) => {
@@ -213,34 +254,37 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
   };
 
   return (
-    <div className="h-68 bg-editor-panel border-t border-editor-border flex flex-col select-none relative">
+    <div className="min-h-[250px] lg:h-68 bg-editor-panel border-t border-editor-border flex flex-col select-none relative shrink-0">
       {/* CapCut Timeline Controls Header */}
-      <div className="h-11 bg-editor-card border-b border-editor-border px-4 flex items-center justify-between">
-        <div className="flex items-center space-x-1.5">
+      <div className="min-h-11 py-1.5 bg-editor-card border-b border-editor-border px-2.5 sm:px-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center flex-wrap gap-1.5">
           {/* Split at playhead */}
           <button
+            type="button"
             onClick={() => {
               if (selectedClip) onSplitClip(selectedClip.id, currentTime);
             }}
             disabled={!selectedClip || currentTime <= selectedClip.start_time || currentTime >= selectedClip.start_time + selectedClip.duration}
-            className="flex items-center space-x-1 px-2.5 py-1 rounded bg-editor-panel hover:bg-slate-700 text-xs text-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition"
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded bg-editor-panel hover:bg-slate-700 text-xs text-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition"
             title="Split Clip at Playhead (C)"
           >
             <Scissors className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Split (C)</span>
+            <span className="hidden sm:inline">Split (C)</span>
+            <span className="sm:hidden">Split</span>
           </button>
 
           {/* Delete clip */}
           <button
+            type="button"
             onClick={() => {
               if (selectedClip) onDeleteClip(selectedClip.id);
             }}
             disabled={!selectedClip}
-            className="flex items-center space-x-1 px-2.5 py-1 rounded bg-editor-panel hover:bg-rose-950/60 text-xs text-rose-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
+            className="flex items-center space-x-1 px-2.5 py-1.5 rounded bg-editor-panel hover:bg-rose-950/60 text-xs text-rose-300 disabled:opacity-30 disabled:cursor-not-allowed transition"
             title="Delete Selected Clip (Del)"
           >
             <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-            <span>Delete</span>
+            <span className="hidden sm:inline">Delete</span>
           </button>
 
           {/* Ripple Delete */}
@@ -296,7 +340,10 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
 
           {/* Snapping Toggle */}
           <button
+            type="button"
             onClick={() => setIsSnapping((s) => !s)}
+            aria-label={isSnapping ? "Disable magnetic snapping" : "Enable magnetic snapping"}
+            aria-pressed={isSnapping}
             className={`p-1.5 rounded transition ${
               isSnapping ? "bg-cyan-600/30 text-cyan-300 border border-cyan-500/50" : "text-slate-500 hover:text-slate-300 bg-editor-panel"
             }`}
@@ -307,18 +354,22 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
         </div>
 
         {/* Zoom Level */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1.5 sm:space-x-2">
           <button
+            type="button"
             onClick={() => setZoomLevel((z) => Math.max(15, z - 10))}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-editor-panel"
+            aria-label="Zoom out timeline"
+            className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-editor-panel min-h-[32px] min-w-[32px] flex items-center justify-center"
             title="Zoom Out"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
           <span className="text-[11px] font-mono text-slate-400 w-12 text-center">{zoomLevel} px/s</span>
           <button
+            type="button"
             onClick={() => setZoomLevel((z) => Math.min(120, z + 10))}
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-editor-panel"
+            aria-label="Zoom in timeline"
+            className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-editor-panel min-h-[32px] min-w-[32px] flex items-center justify-center"
             title="Zoom In"
           >
             <ZoomIn className="w-4 h-4" />
@@ -329,31 +380,35 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
       {/* Multitrack Workspace */}
       <div className="flex-1 flex overflow-hidden">
         {/* Track Control Headers */}
-        <div className="w-44 bg-editor-card border-r border-editor-border flex flex-col shrink-0 z-10">
-          <div className="h-7 border-b border-editor-border bg-editor-panel/50 px-3 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+        <div className="w-28 sm:w-44 bg-editor-card border-r border-editor-border flex flex-col shrink-0 z-10">
+          <div className="h-7 border-b border-editor-border bg-editor-panel/50 px-2 sm:px-3 flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
             <span>Layers</span>
-            <span className="text-[9px] font-mono">{project.tracks.length} Tracks</span>
+            <span className="hidden sm:inline text-[9px] font-mono">{project.tracks.length} Tracks</span>
           </div>
 
           {project.tracks.map((track) => (
             <div
               key={track.id}
-              className="h-16 border-b border-editor-border px-3 flex items-center justify-between group hover:bg-slate-800/40"
+              className="h-16 border-b border-editor-border px-2 sm:px-3 flex items-center justify-between group hover:bg-slate-800/40 gap-1"
             >
-              <div className="flex items-center space-x-2 truncate">
+              <div className="flex items-center space-x-1.5 truncate min-w-0">
                 {getTrackIcon(track.type)}
-                <span className="text-xs font-semibold text-slate-200 truncate">{track.name}</span>
+                <span className="text-[11px] sm:text-xs font-semibold text-slate-200 truncate">{track.name}</span>
               </div>
-              <div className="flex items-center space-x-1 opacity-70 group-hover:opacity-100">
+              <div className="flex items-center space-x-0.5 sm:space-x-1 sm:opacity-70 sm:group-hover:opacity-100 shrink-0">
                 <button
+                  type="button"
                   onClick={() => onToggleTrackMute(track.id)}
+                  aria-label={`${track.is_muted ? "Unmute" : "Mute"} ${track.name}`}
                   className={`p-1 rounded ${track.is_muted ? "text-rose-400 bg-rose-950/50" : "text-slate-400 hover:text-white"}`}
                   title={track.is_muted ? "Unmute Track" : "Mute Track"}
                 >
                   {track.is_muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 </button>
                 <button
+                  type="button"
                   onClick={() => onToggleTrackLock(track.id)}
+                  aria-label={`${track.is_locked ? "Unlock" : "Lock"} ${track.name}`}
                   className={`p-1 rounded ${track.is_locked ? "text-amber-400 bg-amber-950/50" : "text-slate-400 hover:text-white"}`}
                   title={track.is_locked ? "Unlock Track" : "Lock Track"}
                 >
@@ -367,8 +422,18 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
         {/* Scrollable Tracks Canvas */}
         <div
           ref={timelineRef}
-          onClick={handleTimelineClick}
-          className="flex-1 overflow-x-auto overflow-y-hidden relative bg-[#090d16] cursor-pointer"
+          role="slider"
+          tabIndex={0}
+          aria-label="Creative Editor timeline scrubber"
+          aria-valuemin={0}
+          aria-valuemax={Number(duration.toFixed(2))}
+          aria-valuenow={Number(currentTime.toFixed(2))}
+          onKeyDown={handleScrubKeyDown}
+          onPointerDown={handleTimelinePointerDown}
+          onPointerMove={handleTimelinePointerMove}
+          onPointerUp={handleTimelinePointerUp}
+          onPointerCancel={handleTimelinePointerUp}
+          className="flex-1 overflow-x-auto overflow-y-hidden relative bg-[#090d16] cursor-pointer touch-pan-x focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-cyan-400"
         >
           {/* Time Ruler with Markers */}
           <div
@@ -387,8 +452,10 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
 
             {/* Cue Markers */}
             {project.markers?.map((marker) => (
-              <div
+              <button
                 key={marker.id}
+                type="button"
+                aria-label={`Jump to marker ${marker.label} at ${marker.time.toFixed(1)}s`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onSeek(marker.time);
@@ -409,7 +476,7 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
                 <span className="text-[8px] font-mono px-1 rounded bg-black/80 text-white opacity-0 group-hover:opacity-100 transition whitespace-nowrap -mt-0.5">
                   {marker.label}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
 
@@ -435,30 +502,44 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
                 {track.clips.map((clip) => {
                   const isSelected = selectedClip?.id === clip.id;
                   const clipLeft = clip.start_time * zoomLevel;
-                  const clipWidth = Math.max(16, clip.duration * zoomLevel);
+                  const clipWidth = Math.max(20, clip.duration * zoomLevel);
 
                   return (
                     <div
                       key={clip.id}
+                      data-clip-item="true"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Select clip ${clip.name}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectClip(clip);
                       }}
-                      className={`absolute top-2 bottom-2 rounded-md border flex items-center px-2 cursor-pointer transition-all overflow-hidden ${getClipBg(clip, isSelected)}`}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onSelectClip(clip);
+                        }
+                      }}
+                      className={`absolute top-2 bottom-2 rounded-md border flex items-center px-2 cursor-pointer transition-all overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${getClipBg(clip, isSelected)}`}
                       style={{
                         left: `${clipLeft}px`,
                         width: `${clipWidth}px`,
                       }}
                     >
-                      {/* Left Trim Handle */}
+                      {/* Left Trim Handle (Pointer Events for touch & mouse) */}
                       <div
-                        onMouseDown={(e) => handleStartResize(e, clip, "left")}
-                        className="absolute left-0 top-0 bottom-0 w-2 hover:w-3 bg-white/20 hover:bg-cyan-400 cursor-ew-resize transition-all z-10"
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`Trim start of ${clip.name}`}
+                        onPointerDown={(e) => handleStartResize(e, clip, "left")}
+                        className="absolute left-0 top-0 bottom-0 w-3 sm:w-2 hover:w-3.5 bg-white/25 hover:bg-cyan-400 cursor-ew-resize transition-all z-10 touch-none"
                         title="Drag to trim start"
                       />
 
                       {/* Content Label & Icons */}
-                      <div className="flex items-center space-x-1.5 truncate pointer-events-none px-1 relative z-10">
+                      <div className="flex items-center space-x-1.5 truncate pointer-events-none px-1.5 relative z-10">
                         {clip.media_type === "video" && <Film className="w-3 h-3 shrink-0" />}
                         {clip.media_type === "text" && <Type className="w-3 h-3 shrink-0" />}
                         {clip.media_type === "audio" && <Music className="w-3 h-3 shrink-0" />}
@@ -492,10 +573,13 @@ export const EditorTimeline: React.FC<EditorTimelineProps> = ({
                         </div>
                       )}
 
-                      {/* Right Trim Handle */}
+                      {/* Right Trim Handle (Pointer Events for touch & mouse) */}
                       <div
-                        onMouseDown={(e) => handleStartResize(e, clip, "right")}
-                        className="absolute right-0 top-0 bottom-0 w-2 hover:w-3 bg-white/20 hover:bg-cyan-400 cursor-ew-resize transition-all z-10"
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`Trim end of ${clip.name}`}
+                        onPointerDown={(e) => handleStartResize(e, clip, "right")}
+                        className="absolute right-0 top-0 bottom-0 w-3 sm:w-2 hover:w-3.5 bg-white/25 hover:bg-cyan-400 cursor-ew-resize transition-all z-10 touch-none"
                         title="Drag to trim end"
                       />
                     </div>

@@ -43,32 +43,34 @@ export const ShotcutExportModal: React.FC<ShotcutExportModalProps> = ({
     }
   };
 
-  const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+  const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 select-none">
-      <div className="bg-editor-card border border-editor-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 select-none">
+      <div className="bg-editor-card border border-editor-border rounded-2xl w-full max-w-lg max-h-[90dvh] shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="h-14 border-b border-editor-border px-6 flex items-center justify-between bg-editor-panel/50">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-600/30">
+        <div className="min-h-14 py-3 border-b border-editor-border px-4 sm:px-6 flex items-center justify-between gap-2 bg-editor-panel/50 shrink-0">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-600/30 shrink-0">
               <Film className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-white">Shotcut Desktop Engine Export</h2>
-              <p className="text-[10px] text-slate-400">Native MLT XML & Portable Media Bundle</p>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-white truncate">Shotcut Desktop Engine Export</h2>
+              <p className="text-[10px] text-slate-400 truncate">Native MLT XML & Portable Media Bundle</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-editor-panel transition"
+            aria-label="Close Shotcut export dialog"
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-editor-panel transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-5 text-xs text-slate-300">
+        <div className="p-4 sm:p-6 space-y-5 text-xs text-slate-300 overflow-y-auto flex-1">
           <div className="p-3.5 rounded-xl bg-cyan-950/20 border border-cyan-800/40 text-cyan-300 flex items-start space-x-3">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-cyan-400 mt-0.5" />
             <div className="leading-relaxed">

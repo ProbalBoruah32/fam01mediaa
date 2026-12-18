@@ -1,6 +1,6 @@
 # FAMONEMEDIA Reverse AI
 
-FAMONEMEDIA Reverse AI is a local video-analysis and editing application. It combines a FastAPI backend with a Next.js interface to inspect video, build editable project timelines, and export editing data. Analysis runs on the local machine; optional model weights are downloaded separately.
+FAMONEMEDIA is a video-analysis and editing application with a FastAPI backend and a responsive Next.js interface. It combines reverse video analysis, timeline editing, media asset tools, photo editing, and an optional AI video-generation workflow. Analysis and editing run through your configured backend; optional models and external generation services are set up separately.
 
 > **Privacy:** Uploaded media, project databases, generated previews, and exports are local working data. They are intentionally excluded from Git. Do not remove these exclusions or publish user media, credentials, or downloaded model weights without reviewing their rights and contents first.
 
@@ -8,9 +8,12 @@ FAMONEMEDIA Reverse AI is a local video-analysis and editing application. It com
 
 - Local video upload and project management
 - Video and scene analysis with CPU-oriented processing and heuristic fallbacks
-- Editing workspaces for timeline and asset workflows
+- Timeline, asset-library, and editing workspaces
+- Photo editing through the bundled PhotoCraft web application
+- Optional AI video generation through a separately configured ComfyUI service
 - Timeline and project exports, including OpenTimelineIO, EDL, JSON, SRT, and CSV where supported
-- FastAPI endpoints and a browser-based Next.js frontend
+- Server-validated media uploads with size limits and path checks
+- FastAPI endpoints and a responsive browser-based frontend
 
 See [API_DOCUMENTATION.md](./API_DOCUMENTATION.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [EDITOR_SCHEMA.md](./EDITOR_SCHEMA.md), and [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for more detail.
 
@@ -37,7 +40,7 @@ From the project directory:
 .\scripts\run.ps1
 ```
 
-Open <http://localhost:3000>. The API and interactive API documentation are at <http://127.0.0.1:8000> and <http://127.0.0.1:8000/docs>.
+Open <http://localhost:3000>. The API and interactive API documentation are at <http://127.0.0.1:8000> and <http://127.0.0.1:8000/docs>. By default, frontend `/api/*` requests are proxied to the local backend.
 
 The setup script installs Python packages into the currently selected Python environment. For isolation, create and activate a virtual environment first:
 
@@ -72,6 +75,19 @@ npm run dev
 
 The frontend development server runs on port `3000`. To run the production frontend after building, use `npm run start` from `frontend`.
 
+## Deployment
+
+The backend stores uploaded media, databases, and generated project data on disk. Deploy it on a service with persistent storage; a serverless frontend deployment alone is not a replacement for the backend or its storage. Install FFmpeg/FFprobe and Python dependencies on the backend host, configure persistent storage for `storage/` and `outputs/`, and bind the API to the host-provided interface (commonly `0.0.0.0`).
+
+For Vercel, import this repository and set the frontend **Root Directory** to `frontend`. Configure:
+
+- `BACKEND_URL` — the public HTTPS URL of the backend, without a trailing slash. Next.js uses this server-side rewrite target for `/api/*`; it is not exposed as a browser variable.
+- `NEXT_PUBLIC_API_URL` — optional. Set this only if browser code should call the backend directly instead of going through the rewrite. Since this value is public, never put credentials in it. Configure the backend `CORS_ORIGINS` to allow the deployed frontend origin when using direct browser requests.
+
+The rewrite defaults to `http://127.0.0.1:8000` for local development. Set `BACKEND_URL` in the frontend deployment environment before building/deploying. Verify the deployment at `/api/health`.
+
+AI video generation requires a separately deployed and configured ComfyUI service and its workflows; it is not provided by Vercel. PhotoCraft is served as a static frontend asset bundle. Refer to [the ComfyUI setup guide](./docs/LONGCAT_COMFYUI_SETUP.md) and [the PhotoCraft third-party notices](./photocraft-integration/THIRD_PARTY_NOTICES.md) before enabling or redistributing those integrations.
+
 ## Configuration and models
 
 The backend uses local defaults defined in `backend/app/config.py`. To override settings, copy `.env.example` to `.env` and edit the values as needed. Never commit `.env` or put real credentials in `.env.example`.
@@ -82,7 +98,7 @@ Optional model weights are not included in this repository. They can take substa
 python scripts\download_models.py --model whisper --whisper-size tiny
 ```
 
-The downloader and model hosts require an internet connection. Once dependencies and models are available locally, application analysis is intended to run on the local machine.
+The downloader and model hosts require an internet connection. Some optional features also need external services; configure and review their privacy and terms before use.
 
 ## Tests
 
@@ -119,9 +135,10 @@ outputs/       Generated project data, previews, and exports (not committed)
 ## Keeping data private
 
 - Keep API tokens, passwords, private keys, and machine-specific settings out of source control.
-- Keep personal or client videos, audio, databases, generated outputs, and model weights out of commits.
+- Keep personal or client videos, audio, databases, generated outputs, model weights, and ComfyUI credentials out of commits.
 - Before publishing, review the staged file list and scan the exact commit contents for credentials and private data.
 - The `.gitignore` rules are safeguards, not a substitute for reviewing every staged change.
+- A public backend exposes upload and processing endpoints to the internet; use appropriate authentication, rate limiting, resource limits, and access controls before hosting it publicly.
 
 ## License
 

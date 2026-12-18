@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>FAMONEMEDIA Photo Edit</title>
+
+<script type="module">
+import init, * as bindings from './photocraft-web-boot-191ac384523731b7.js';
+const wasm = await init({ module_or_path: './photocraft-web-boot-191ac384523731b7_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+if (window.parent && window.parent !== window) {
+  window.parent.postMessage({ type: "FAMONE_PHOTOCRAFT_READY" }, "*");
+}
+</script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #262626; }
+    #photocraft_canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #photocraft_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 0 16px; text-align: center; color: #b8b8b8; font: 14px system-ui, sans-serif; pointer-events: none; }
+    #photocraft_loading p { margin: 0 0 8px; max-width: 420px; line-height: 1.5; }
+    #photocraft_loading a { color: #e0e0e0; pointer-events: auto; }
+    /* The app removes this element once it runs. If the WebAssembly never downloads or doesn't match
+       this page, no Rust runs to say so, so the page itself shows what to do after a while. */
+    #photocraft_stalled { color: #8c8c8c; visibility: hidden; animation: photocraft-stalled 0s 20s forwards; }
+    @keyframes photocraft-stalled { to { visibility: visible; } }
+  </style>
+<link rel="modulepreload" href="./photocraft-web-boot-191ac384523731b7.js" crossorigin="anonymous" integrity="sha384-7MOGmBA9DYFydWcIMEQrzulzc+J31nVh9puQ0uzEXicy0xMsBz3Qu3KmD5OijC4i"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./photocraft-web-boot-191ac384523731b7_bg.wasm" crossorigin="anonymous" integrity="sha384-PNml+visJxa6etE0TBto3m/AKmAkijG6PPuc80IfFcnqO1vEU8bWCO4s8b1514on" as="fetch" type="application/wasm"></head>
+<body>
+  <canvas id="photocraft_canvas"></canvas>
+  <div id="photocraft_loading">
+    <p>Loading FAMONEMEDIA Photo Edit Engine&hellip;</p>
+    <p id="photocraft_stalled">This is taking longer than usual. If the engine doesn't start, files may still be downloading.
+      <a href="">Reload</a> to try again.</p>
+  </div>
+  <script>
+    // FAMONEMEDIA Bidirectional Integration Bridge
+    (function() {
+      // 1. Notify parent window when Trunk application finishes starting
+      window.addEventListener("TrunkApplicationStarted", () => {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "FAMONE_PHOTOCRAFT_READY" }, "*");
+        }
+      });
+
+      // 1b. Mutation observer: when #photocraft_loading is removed, engine is definitely live
+      const readyObserver = new MutationObserver(() => {
+        if (!document.getElementById("photocraft_loading")) {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: "FAMONE_PHOTOCRAFT_READY" }, "*");
+          }
+          readyObserver.disconnect();
+        }
+      });
+      if (document.body) {
+        readyObserver.observe(document.body, { childList: true, subtree: true });
+      } else {
+        document.addEventListener("DOMContentLoaded", () => {
+          readyObserver.observe(document.body, { childList: true, subtree: true });
+        });
+      }
+
+      // 2. Intercept download anchor clicks to notify FAMONEMEDIA Asset Library
+      const origClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function() {
+        if (this.download && this.href && (this.href.startsWith("blob:") || this.href.startsWith("data:"))) {
+          const downloadName = this.download;
+          fetch(this.href)
+            .then(res => res.blob())
+            .then(blob => {
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                if (window.parent && window.parent !== window) {
+                  window.parent.postMessage({
+                    type: "FAMONE_EXPORT_IMAGE",
+                    filename: downloadName,
+                    dataUrl: reader.result
+                  }, "*");
+                }
+              };
+              reader.readAsDataURL(blob);
+            })
+            .catch(e => console.error("FAMONEMEDIA export hook error:", e));
+        }
+        return origClick.apply(this, arguments);
+      };
+
+      // 3. Listen for commands from FAMONEMEDIA Parent Window
+      window.addEventListener("message", async (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object") return;
+
+        if (msg.type === "FAMONE_PING") {
+          event.source?.postMessage({ type: "FAMONE_PONG" }, "*");
+          return;
+        }
+
+        if (msg.type === "FAMONE_LOAD_IMAGE") {
+          try {
+            const canvas = document.getElementById("photocraft_canvas");
+            if (!canvas) return;
+
+            let blob;
+            if (msg.blob) {
+              blob = msg.blob;
+            } else if (msg.dataUrl) {
+              const res = await fetch(msg.dataUrl);
+              blob = await res.blob();
+            } else if (msg.url) {
+              const res = await fetch(msg.url);
+              blob = await res.blob();
+            }
+
+            if (blob) {
+              const filename = msg.name || "image.png";
+              const file = new File([blob], filename, { type: blob.type || "image/png" });
+              const rect = canvas.getBoundingClientRect();
+              const clientX = rect.left + rect.width / 2;
+              const clientY = rect.top + rect.height / 2;
+
+              const dataTransfer = new DataTransfer();
+              dataTransfer.items.add(file);
+
+              const dragOverEvent = new DragEvent("dragover", {
+                bubbles: true,
+                cancelable: true,
+                clientX: clientX,
+                clientY: clientY,
+                dataTransfer: dataTransfer
+              });
+              canvas.dispatchEvent(dragOverEvent);
+
+              const dropEvent = new DragEvent("drop", {
+                bubbles: true,
+                cancelable: true,
+                clientX: clientX,
+                clientY: clientY,
+                dataTransfer: dataTransfer
+              });
+              canvas.dispatchEvent(dropEvent);
+            }
+          } catch (err) {
+            console.error("Failed to load image into PhotoCraft:", err);
+          }
+        }
+
+        if (msg.type === "FAMONE_CAPTURE_CANVAS") {
+          const canvas = document.getElementById("photocraft_canvas");
+          if (canvas) {
+            try {
+              const dataUrl = canvas.toDataURL(msg.format || "image/png");
+              if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                  type: "FAMONE_CANVAS_CAPTURED",
+                  requestId: msg.requestId,
+                  dataUrl: dataUrl
+                }, "*");
+              }
+            } catch (err) {
+              if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                  type: "FAMONE_CANVAS_CAPTURE_ERROR",
+                  requestId: msg.requestId,
+                  error: err.message
+                }, "*");
+              }
+            }
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

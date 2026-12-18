@@ -139,6 +139,7 @@ class AssetLibraryItem(BaseModel):
     media_type: Literal["video", "image", "audio", "font"]
     file_path: str
     file_url: str
+    thumbnail_url: Optional[str] = None
     file_size_mb: float
     duration_sec: Optional[float] = None
     width: Optional[int] = None

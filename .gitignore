@@ -40,6 +40,14 @@ npm-debug.log*
 # Downloaded model weights (retain the setup documentation only)
 /models/*
 !/models/README.md
+/backend/models/
+
+# PhotoCraft build inputs and duplicate generated bundles.
+# The deployable, attributed web bundle lives in frontend/public/photocraft/.
+/photocraft-integration/upstream/
+/photocraft-integration/wasm-dist/
+/photocraft-integration/photocraft-web-0.20.1/
+/photocraft-integration/photocraft-web-*.zip
 
 # Editors and operating-system files
 .DS_Store

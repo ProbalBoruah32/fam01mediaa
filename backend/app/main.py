@@ -87,6 +87,22 @@ app.include_router(make_edit_router)
 from backend.editor.api import router as editor_router
 app.include_router(editor_router)
 
+# AI Video Generate (LongCat Video Avatar) Independent Module
+from backend.modules.ai_video.api import router as ai_video_router
+app.include_router(ai_video_router)
+
+# Photo Edit (PhotoCraft WebAssembly Engine) Independent Module
+from backend.modules.photo_edit.api import router as photo_edit_router
+app.include_router(photo_edit_router)
+
+# Mount PhotoCraft Static WebAssembly Engine
+from fastapi.staticfiles import StaticFiles
+photocraft_static_path = settings.PROJECT_ROOT / "frontend" / "public" / "photocraft"
+if photocraft_static_path.exists():
+    app.mount("/photo-editor-app", StaticFiles(directory=str(photocraft_static_path), html=True), name="photo_editor_app")
+
+
+
 
 @app.get("/")
 def root():

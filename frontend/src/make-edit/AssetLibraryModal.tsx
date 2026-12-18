@@ -113,18 +113,18 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-editor-panel border border-editor-border rounded-xl w-full max-w-4xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-editor-border flex items-center justify-between bg-editor-card/60">
-          <div>
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-editor-border flex items-center justify-between gap-2 bg-editor-card/60 shrink-0">
+          <div className="min-w-0">
             <div className="flex items-center space-x-2">
-              <Film className="w-5 h-5 text-purple-400" />
-              <h2 className="text-base font-bold text-white tracking-wide">
+              <Film className="w-5 h-5 text-purple-400 shrink-0" />
+              <h2 className="text-sm sm:text-base font-bold text-white tracking-wide truncate">
                 Asset Library & Replacement Manager
               </h2>
             </div>
-            <p className="text-xs text-editor-muted mt-0.5">
+            <p className="text-xs text-editor-muted mt-0.5 line-clamp-2">
               {targetComponent ? (
                 <span>
                   Select or upload replacement media for{" "}
@@ -139,21 +139,24 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition"
+            aria-label="Close asset library"
+            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-editor-hover transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Toolbar & Filters */}
-        <div className="p-4 border-b border-editor-border bg-editor-panel/50 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center space-x-2">
+        <div className="p-3 sm:p-4 border-b border-editor-border bg-editor-panel/50 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center flex-wrap gap-1.5">
             {(["all", "video", "image", "audio"] as const).map((type) => (
               <button
                 key={type}
+                type="button"
                 onClick={() => setFilterType(type)}
-                className={`text-xs px-3 py-1.5 rounded-lg capitalize font-medium transition ${
+                className={`text-xs px-3 py-1.5 rounded-lg capitalize font-medium transition min-h-[34px] ${
                   filterType === type
                     ? "bg-purple-600 text-white shadow-md shadow-purple-600/20"
                     : "bg-editor-card text-slate-400 hover:text-white hover:bg-editor-hover border border-editor-border"
@@ -164,15 +167,19 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center space-x-3 flex-1 max-w-sm ml-auto">
+          <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-[200px] sm:max-w-sm ml-auto">
             <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-editor-muted absolute left-3 top-2.5" />
+              <label htmlFor="make-edit-asset-search" className="sr-only">
+                Search assets
+              </label>
+              <Search className="w-3.5 h-3.5 text-editor-muted absolute left-3 top-2.5 pointer-events-none" />
               <input
+                id="make-edit-asset-search"
                 type="text"
                 placeholder="Search assets..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-editor-card border border-editor-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-editor-muted focus:outline-none focus:ring-1 focus:ring-purple-500"
+                className="w-full bg-editor-card border border-editor-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-editor-muted focus:outline-none focus:ring-1 focus:ring-purple-500 min-h-[36px]"
               />
             </div>
 
@@ -181,13 +188,15 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
               type="file"
               accept="video/*,image/*,audio/*"
               className="hidden"
+              aria-label="Upload replacement media asset"
               onChange={handleFileUpload}
             />
 
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
-              className="flex items-center space-x-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-medium px-3.5 py-1.5 rounded-lg shadow-md transition disabled:opacity-50 flex-shrink-0"
+              className="flex items-center space-x-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-md transition disabled:opacity-50 flex-shrink-0 min-h-[36px]"
             >
               <UploadCloud className="w-4 h-4" />
               <span>{uploading ? "Uploading..." : "Upload Media"}</span>
@@ -196,20 +205,20 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
         </div>
 
         {uploadError && (
-          <div className="mx-6 mt-3 p-3 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center space-x-2 text-xs text-red-300">
+          <div className="mx-4 sm:mx-6 mt-3 p-3 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center space-x-2 text-xs text-red-300 shrink-0">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{uploadError}</span>
           </div>
         )}
 
         {/* Asset Grid */}
-        <div className="p-6 flex-1 overflow-y-auto min-h-[300px]">
+        <div className="p-4 sm:p-6 flex-1 overflow-y-auto min-h-[240px]">
           {loading ? (
             <div className="h-full flex items-center justify-center text-editor-muted text-xs">
               Loading asset library...
             </div>
           ) : filteredAssets.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-editor-border rounded-xl">
+            <div className="h-full flex flex-col items-center justify-center text-center p-6 sm:p-8 border-2 border-dashed border-editor-border rounded-xl">
               <UploadCloud className="w-10 h-10 text-editor-muted/60 mb-2" />
               <h3 className="text-sm font-semibold text-slate-300">No assets found</h3>
               <p className="text-xs text-editor-muted mt-1 max-w-sm">
@@ -217,21 +226,25 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
                 graphics, or audio tracks.
               </p>
               <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-4 px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs rounded-lg transition"
+                className="mt-4 px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs rounded-lg transition min-h-[36px]"
               >
                 Upload Your First File
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {filteredAssets.map((asset) => {
-                const isSelected = false;
                 const isTypeMatching =
                   !targetComponent ||
                   (targetComponent.category === "video_clip" && asset.media_type === "video") ||
                   (targetComponent.category === "image_graphic" && asset.media_type === "image") ||
                   (targetComponent.category === "audio_component" && asset.media_type === "audio");
+
+                const thumbSrc =
+                  asset.thumbnail_url ||
+                  `/api/make-edit/media/assets/${encodeURIComponent(asset.id)}/thumbnail`;
 
                 return (
                   <div
@@ -244,10 +257,10 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
                     <div className="h-32 bg-black/60 relative flex items-center justify-center overflow-hidden">
                       {asset.media_type === "image" ? (
                         <img
-                          src={`http://127.0.0.1:8000/api/make-edit/media?path=${encodeURIComponent(
-                            asset.file_path
-                          )}`}
+                          src={thumbSrc}
                           alt={asset.name || (asset as any).label || "Asset"}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       ) : asset.media_type === "video" ? (
@@ -280,8 +293,10 @@ export const AssetLibraryModal: React.FC<AssetLibraryModalProps> = ({
 
                       {/* Quick Delete */}
                       <button
+                        type="button"
                         onClick={(e) => handleDelete(asset.id, e)}
-                        className="absolute top-2 right-2 p-1 bg-black/60 hover:bg-red-600/80 text-slate-400 hover:text-white rounded opacity-0 group-hover:opacity-100 transition"
+                        aria-label={`Delete ${asset.name || (asset as any).original_filename || "asset"}`}
+                        className="absolute top-2 right-2 p-1.5 bg-black/70 hover:bg-red-600/90 text-slate-300 hover:text-white rounded sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition"
                         title="Delete asset"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

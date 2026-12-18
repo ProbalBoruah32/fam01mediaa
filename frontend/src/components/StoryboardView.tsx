@@ -4,12 +4,8 @@ import React, { useState } from "react";
 import {
   LayoutGrid,
   List,
-  Film,
   Compass,
   Palette,
-  CheckCircle,
-  Clock,
-  Sparkles,
 } from "lucide-react";
 import { ClipItem, UnifiedTimeline } from "../lib/types";
 
@@ -34,12 +30,12 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-editor-bg p-4 overflow-y-auto select-none space-y-4">
+    <div className="flex-1 flex flex-col bg-editor-bg p-3 sm:p-4 overflow-y-auto select-none space-y-4">
       {/* Top Bar */}
-      <div className="flex items-center justify-between border-b border-editor-border pb-3">
-        <div>
-          <h2 className="text-base font-bold text-white flex items-center space-x-2">
-            <LayoutGrid className="w-5 h-5 text-cyan-400" />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-editor-border pb-3">
+        <div className="min-w-0">
+          <h2 className="text-sm sm:text-base font-bold text-white flex items-center space-x-2">
+            <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-400 shrink-0" />
             <span>Clip Storyboard Inventory</span>
           </h2>
           <p className="text-xs text-editor-muted">
@@ -47,10 +43,13 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center space-x-1 bg-editor-panel p-0.5 rounded-lg border border-editor-border">
+        <div className="flex items-center space-x-1 bg-editor-panel p-0.5 rounded-lg border border-editor-border shrink-0">
           <button
+            type="button"
             onClick={() => setViewMode("grid")}
-            className={`p-1.5 rounded transition ${
+            aria-label="Grid view"
+            aria-pressed={viewMode === "grid"}
+            className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded transition ${
               viewMode === "grid" ? "bg-cyan-600 text-white" : "text-editor-muted hover:text-white"
             }`}
             title="Grid View"
@@ -58,8 +57,11 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
             <LayoutGrid className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => setViewMode("list")}
-            className={`p-1.5 rounded transition ${
+            aria-label="List view"
+            aria-pressed={viewMode === "list"}
+            className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded transition ${
               viewMode === "list" ? "bg-cyan-600 text-white" : "text-editor-muted hover:text-white"
             }`}
             title="List View"
@@ -71,27 +73,30 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
 
       {/* Grid Layout */}
       {viewMode === "grid" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {timeline.clips.map((clip) => {
             const isSelected = activeClip?.id === clip.id;
             return (
-              <div
+              <button
+                type="button"
                 key={clip.id}
                 onClick={() => handleCardClick(clip)}
-                className={`bg-editor-card rounded-xl border overflow-hidden cursor-pointer transition hover:border-cyan-500/60 shadow-lg group flex flex-col justify-between ${
+                aria-pressed={isSelected}
+                className={`text-left bg-editor-card rounded-xl border overflow-hidden cursor-pointer transition hover:border-cyan-500/60 shadow-lg group flex flex-col justify-between ${
                   isSelected
                     ? "border-cyan-400 ring-2 ring-cyan-500/30 bg-cyan-950/20"
                     : "border-editor-border hover:bg-editor-panel/50"
                 }`}
               >
                 {/* Thumbnail Image */}
-                <div className="relative aspect-video bg-black overflow-hidden">
+                <div className="relative aspect-video w-full bg-black overflow-hidden">
                   <img
                     src={clip.thumbnail_url}
-                    alt={clip.id}
+                    alt={`Shot ${clip.index}`}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     onError={(e) => {
-                      // Fallback placeholder if image fails to render
                       (e.target as HTMLElement).style.display = "none";
                     }}
                   />
@@ -104,7 +109,7 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                 </div>
 
                 {/* Card Content */}
-                <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                <div className="p-3 space-y-2 flex-1 flex flex-col justify-between w-full">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] font-medium">
                       <span className="capitalize text-slate-200">
@@ -139,14 +144,14 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                     )}
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
       ) : (
-        /* List Layout */
-        <div className="bg-editor-card border border-editor-border rounded-xl overflow-hidden shadow-lg">
-          <table className="w-full text-left text-xs">
+        /* List Layout with contained horizontal scroll so page never overflows */
+        <div className="bg-editor-card border border-editor-border rounded-xl overflow-x-auto shadow-lg">
+          <table className="w-full min-w-[680px] text-left text-xs">
             <thead className="bg-editor-panel border-b border-editor-border text-[11px] text-editor-muted uppercase font-mono">
               <tr>
                 <th className="py-2.5 px-3">Shot</th>
@@ -165,8 +170,15 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                 return (
                   <tr
                     key={clip.id}
+                    tabIndex={0}
                     onClick={() => handleCardClick(clip)}
-                    className={`cursor-pointer transition hover:bg-editor-panel/70 ${
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleCardClick(clip);
+                      }
+                    }}
+                    className={`cursor-pointer transition hover:bg-editor-panel/70 focus:outline-none focus:bg-editor-panel ${
                       isSelected ? "bg-cyan-950/40 text-cyan-200" : "text-slate-300"
                     }`}
                   >
@@ -174,7 +186,9 @@ export const StoryboardView: React.FC<StoryboardViewProps> = ({
                     <td className="py-2.5 px-3">
                       <img
                         src={clip.thumbnail_url}
-                        alt=""
+                        alt={`Shot ${clip.index}`}
+                        loading="lazy"
+                        decoding="async"
                         className="w-14 h-8 object-cover rounded border border-white/10"
                       />
                     </td>
