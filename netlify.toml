@@ -1,0 +1,12 @@
+[build]
+command = "pnpm --filter @workspace/famone-mediaa build"
+publish = "artifacts/famone-mediaa/dist/public"
+
+[build.environment]
+NODE_VERSION = "24"
+PYTHON_VERSION = "3.11"
+
+[[redirects]]
+from = "/*"
+to = "/index.html"
+status = 200

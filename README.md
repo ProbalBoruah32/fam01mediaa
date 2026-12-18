@@ -93,7 +93,7 @@ The frontend development server runs on port `3000`. To run the production front
 
 The backend stores uploaded media, databases, and generated project data on disk. Deploy it on a service with persistent storage; a serverless frontend deployment alone is not a replacement for the backend or its storage. Install FFmpeg/FFprobe and Python dependencies on the backend host, configure persistent storage for `storage/` and `outputs/`, and bind the API to the host-provided interface (commonly `0.0.0.0`).
 
-For Netlify builds from the repository root, [`runtime.txt`](./runtime.txt) selects Python 3.11 before Netlify installs `requirements.txt`. Keep the site's base directory at the repository root if Netlify is expected to install the backend dependencies. Python 3.14 is not currently compatible with the project's RapidOCR dependency.
+For Netlify, keep the site's base directory at the repository root. [`netlify.toml`](./netlify.toml) selects the FAMONE MEDIAA showcase, builds it with pnpm, and publishes its generated `index.html`; it also pins Node.js 24 and Python 3.11. The [`runtime.txt`](./runtime.txt) pin is retained for Netlify installs that use it to select Python. Python 3.14 is not currently compatible with the project's RapidOCR dependency. Trigger a fresh deploy after changing build settings or pushing updates.
 
 For Vercel, import this repository and set the video editor frontend **Root Directory** to `frontend`. Configure:
 
