@@ -93,6 +93,8 @@ The frontend development server runs on port `3000`. To run the production front
 
 The backend stores uploaded media, databases, and generated project data on disk. Deploy it on a service with persistent storage; a serverless frontend deployment alone is not a replacement for the backend or its storage. Install FFmpeg/FFprobe and Python dependencies on the backend host, configure persistent storage for `storage/` and `outputs/`, and bind the API to the host-provided interface (commonly `0.0.0.0`).
 
+For Netlify builds from the repository root, [`runtime.txt`](./runtime.txt) selects Python 3.11 before Netlify installs `requirements.txt`. Keep the site's base directory at the repository root if Netlify is expected to install the backend dependencies. Python 3.14 is not currently compatible with the project's RapidOCR dependency.
+
 For Vercel, import this repository and set the video editor frontend **Root Directory** to `frontend`. Configure:
 
 - `BACKEND_URL` — the public HTTPS URL of the backend, without a trailing slash. Next.js uses this server-side rewrite target for `/api/*`; it is not exposed as a browser variable.
