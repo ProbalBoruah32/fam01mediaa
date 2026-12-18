@@ -1,6 +1,6 @@
-# FAMONEMEDIA Reverse AI
+# FAMONE MEDIAA Workspace
 
-FAMONEMEDIA is a video-analysis and editing application with a FastAPI backend and a responsive Next.js interface. It combines reverse video analysis, timeline editing, media asset tools, photo editing, and an optional AI video-generation workflow. Analysis and editing run through your configured backend; optional models and external generation services are set up separately.
+This repository contains two applications: the FAMONEMEDIA video editor and the FAMONE MEDIAA responsive showcase website. The video editor combines a FastAPI backend with a responsive Next.js interface for reverse video analysis, timeline editing, media assets, photo editing, and optional AI video generation. Optional models and external generation services are configured separately.
 
 > **Privacy:** Uploaded media, project databases, generated previews, and exports are local working data. They are intentionally excluded from Git. Do not remove these exclusions or publish user media, credentials, or downloaded model weights without reviewing their rights and contents first.
 
@@ -16,6 +16,20 @@ FAMONEMEDIA is a video-analysis and editing application with a FastAPI backend a
 - FastAPI endpoints and a responsive browser-based frontend
 
 See [API_DOCUMENTATION.md](./API_DOCUMENTATION.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [EDITOR_SCHEMA.md](./EDITOR_SCHEMA.md), and [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for more detail.
+
+## FAMONE MEDIAA showcase
+
+The existing responsive showcase website is preserved in [`artifacts/famone-mediaa/`](./artifacts/famone-mediaa/). It is a separate Vite application in the repository's pnpm workspace; it does not depend on the video editor backend.
+
+From the repository root, install the workspace packages and start or build the showcase:
+
+```powershell
+corepack pnpm install
+pnpm --filter @workspace/famone-mediaa dev
+pnpm --filter @workspace/famone-mediaa build
+```
+
+The video editor frontend has its own npm lockfile under `frontend/`; use the video editor setup instructions below for that application.
 
 ## Requirements
 
@@ -79,14 +93,14 @@ The frontend development server runs on port `3000`. To run the production front
 
 The backend stores uploaded media, databases, and generated project data on disk. Deploy it on a service with persistent storage; a serverless frontend deployment alone is not a replacement for the backend or its storage. Install FFmpeg/FFprobe and Python dependencies on the backend host, configure persistent storage for `storage/` and `outputs/`, and bind the API to the host-provided interface (commonly `0.0.0.0`).
 
-For Vercel, import this repository and set the frontend **Root Directory** to `frontend`. Configure:
+For Vercel, import this repository and set the video editor frontend **Root Directory** to `frontend`. Configure:
 
 - `BACKEND_URL` — the public HTTPS URL of the backend, without a trailing slash. Next.js uses this server-side rewrite target for `/api/*`; it is not exposed as a browser variable.
 - `NEXT_PUBLIC_API_URL` — optional. Set this only if browser code should call the backend directly instead of going through the rewrite. Since this value is public, never put credentials in it. Configure the backend `CORS_ORIGINS` to allow the deployed frontend origin when using direct browser requests.
 
 The rewrite defaults to `http://127.0.0.1:8000` for local development. Set `BACKEND_URL` in the frontend deployment environment before building/deploying. Verify the deployment at `/api/health`.
 
-AI video generation requires a separately deployed and configured ComfyUI service and its workflows; it is not provided by Vercel. PhotoCraft is served as a static frontend asset bundle. Refer to [the ComfyUI setup guide](./docs/LONGCAT_COMFYUI_SETUP.md) and [the PhotoCraft third-party notices](./photocraft-integration/THIRD_PARTY_NOTICES.md) before enabling or redistributing those integrations.
+AI video generation requires a separately deployed and configured ComfyUI service and its workflows; it is not provided by Vercel. PhotoCraft is served as a static frontend asset bundle. Refer to [the ComfyUI setup guide](./docs/LONGCAT_COMFYUI_SETUP.md) and [the PhotoCraft third-party notices](./photocraft-integration/THIRD_PARTY_NOTICES.md) before enabling or redistributing those integrations. To deploy the showcase site instead, use `artifacts/famone-mediaa` as the Vercel Root Directory.
 
 ## Configuration and models
 
@@ -125,6 +139,8 @@ Some tests and setup steps create local database, media, or output files. These 
 ```text
 backend/       FastAPI app, analysis pipelines, database, and editing APIs
 frontend/      Next.js and TypeScript user interface
+artifacts/     Existing pnpm workspace apps, including the FAMONE MEDIAA showcase
+lib/           Shared workspace libraries
 models/        Model setup documentation; downloaded weights are not committed
 scripts/       Windows setup/launcher and sample/model utilities
 tests/         Backend and editing workflow tests

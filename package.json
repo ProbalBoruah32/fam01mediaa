@@ -1,13 +1,23 @@
 {
-  "name": "famone-reverse-ai",
+  "name": "famone-mediaa-workspace",
   "version": "1.0.0",
-  "description": "FAMONEMEDIA Reverse AI - Local CPU Video Reverse-Engineering & Timeline Reconstruction",
+  "description": "FAMONE MEDIAA showcase and FAMONEMEDIA video editor workspace",
+  "license": "MIT",
+  "private": true,
   "scripts": {
+    "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "typecheck:libs": "tsc --build",
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
     "dev:backend": "python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload",
     "dev:frontend": "cd frontend && npm run dev",
     "test:backend": "python tests/test_backend.py",
     "sample": "python scripts/create_sample_video.py"
   },
-  "author": "FAMONEMEDIA",
-  "license": "MIT"
+  "dependencies": {
+    "@replit/connectors-sdk": "^0.4.3"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.6",
+    "typescript": "~5.9.3"
+  }
 }

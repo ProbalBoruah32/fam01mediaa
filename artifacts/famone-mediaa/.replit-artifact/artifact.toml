@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "FAMONE MEDIAA"
+description = "A responsive creator and brand collaboration platform landing page with an immersive palace-inspired story, working creator and campaign sections, and persistent day/night viewing."
+version = "1.0.0"
+id = "artifacts/famone-mediaa"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18924
+
+[services.development]
+run = "pnpm --filter @workspace/famone-mediaa run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/famone-mediaa", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/famone-mediaa/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18924"
+BASE_PATH = "/"

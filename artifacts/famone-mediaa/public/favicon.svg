@@ -1,0 +1,12 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="14" fill="#141C2B"/>
+  <g transform="translate(32, 32)">
+    <!-- Cardinal rays -->
+    <path d="M 0,-24 L 3,-7 L 7,-3 L 24,0 L 7,3 L 3,7 L 0,24 L -3,7 L -7,3 L -24,0 L -7,-3 L -3,-7 Z" fill="#E5B869"/>
+    <!-- Diagonal rays -->
+    <path d="M 0,-15 L 2,-5 L 5,-2 L 15,0 L 5,2 L 2,5 L 0,15 L -2,5 L -5,2 L -15,0 L -5,-2 L -2,-5 Z" fill="#F8E7B9" transform="rotate(45)"/>
+    <!-- Center gem -->
+    <circle cx="0" cy="0" r="2.5" fill="#141C2B"/>
+    <circle cx="0" cy="0" r="1.5" fill="#E5B869"/>
+  </g>
+</svg>

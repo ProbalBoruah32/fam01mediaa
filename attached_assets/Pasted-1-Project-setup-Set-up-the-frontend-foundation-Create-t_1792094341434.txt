@@ -1,0 +1,106 @@
+1. Project setup
+Set up the frontend foundation.
+[ ] Create the Next.js + TypeScript project
+[ ] Configure Tailwind CSS and global styles
+[ ] Organize reusable components, pages, assets and fonts
+[ ] Set up responsive design tokens and CSS variables
+
+
+2. Brand identity & themes
+Establish the visual language.
+[ ] Finalize FAMONE MEDIAA logo and typography
+[ ] Define Day View colors: ivory, sandstone, muted gold and forest green
+[ ] Define Night View colors: midnight blue, charcoal, amber and antique gold
+[ ] Build a working Day/Night toggle
+[ ] Persist the selected theme using localStorage
+
+
+3. Grand Entrance — Hero
+The first room users enter.
+[ ] Create the palace entrance background for both themes
+[ ] Add logo, navigation, search and Get Started button
+[ ] Add the hero headline and supporting text
+[ ] Add I'm a Creator and I'm a Brand buttons
+[ ] Add subtle ambient lighting and entrance animations
+
+
+4. Creator Gallery
+The second room in the journey.
+[ ] Continue the entrance architecture into the gallery
+[ ] Build creator profile cards with sample data
+[ ] Add category filters and a View All Creators action
+[ ] Add profile portraits, follower counts, niches and hover effects
+[ ] Make the gallery responsive on mobile
+
+
+5. Collaboration Chamber
+Explain how the platform works.
+[ ] Design the chamber with a distinct visual composition
+[ ] Create Discover, Collaborate and Get Paid steps
+[ ] Use illustrated objects, parchment and architectural details
+[ ] Connect the section visually to the Creator Gallery
+[ ] Animate the steps into view without disrupting scrolling
+
+
+6. Campaign Treasury
+Show brands and collaboration opportunities.
+[ ] Create a visually distinct campaign display area
+[ ] Build sample campaign cards for travel, tech, food and lifestyle
+[ ] Add category filters and View Campaign buttons
+[ ] Add brand logos, campaign imagery and short descriptions
+[ ] Connect the treasury to the previous room
+
+
+7. Community Courtyard
+Build trust and finish the journey.
+[ ] Design a unique courtyard or balcony scene
+[ ] Add testimonial cards and creator success stories
+[ ] Create the final Creator and Brand call-to-action area
+[ ] Build the footer with navigation and social links
+[ ] Connect the final scene to the same architectural world
+
+
+8. Continuous scrolling & animations
+The signature FAMONE experience.
+[ ] Align floors, arches, pillars, carpet and water features across sections
+[ ] Create seamless room-to-room transitions
+[ ] Add restrained parallax and scroll-triggered reveals
+[ ] Use smooth transitions between day and night artwork
+[ ] Keep animations lightweight and support reduced-motion preferences
+
+
+9. Responsive design
+Polish desktop, tablet and mobile.
+[ ] Build a responsive desktop navigation and mobile menu
+[ ] Stack hero text and buttons cleanly on small screens
+[ ] Adapt creator and campaign cards to mobile carousels or grids
+[ ] Adjust background positioning for each screen size
+[ ] Prevent horizontal overflow and maintain readable text
+
+
+10. Frontend interactions & polish
+Make the prototype feel real.
+[ ] Make navigation links scroll to the correct sections
+[ ] Make filters and carousels work with sample data
+[ ] Add button hover, focus, pressed and loading states where appropriate
+[ ] Add skeletons or empty states for sample content
+[ ] Optimize images, fonts and layout shifts
+[ ] Test accessibility, keyboard navigation and contrast
+[ ] Test all interactions on mobile and desktop
+
+  Copy checklist
+Recommended frontend stack
+Technology	Purpose
+Next.js + TypeScript	Project structure and reusable UI
+Tailwind CSS	Responsive styling
+Motion	Room transitions, parallax and scroll animations
+Lucide icons	Consistent interface icons
+Local sample data	Creator profiles and campaign cards without a backend
+Optimized WebP/AVIF images	Faster loading of the palace artwork
+The order I recommend
+1. Build the Grand Entrance in Day and Night modes.
+2. Build the Creator Gallery, matching the architecture at the bottom of the entrance.
+3. Build the Collaboration Chamber with a different composition but connected surroundings.
+4. Build the Campaign Treasury and Community Courtyard.
+5. Implement continuous scrolling and refine mobile responsiveness across the entire page.
+One important technical point: use separate background layers and section artwork rather than one giant image for the whole website. That gives us room to animate the architecture, keep text accessible, and make the mobile layout perform well.
